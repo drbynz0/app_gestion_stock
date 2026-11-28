@@ -78,6 +78,7 @@ class InventorySession(models.Model):
     company = models.ForeignKey(Company, on_delete=models.PROTECT, related_name='inventories')
     warehouse = models.ForeignKey(Warehouse, on_delete=models.PROTECT, related_name='inventories')
     name = models.CharField(max_length=140)
+    is_blind = models.BooleanField(default=False)
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.DRAFT)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='inventories_created')
     created_at = models.DateTimeField(auto_now_add=True)
@@ -93,3 +94,31 @@ class InventoryLine(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=['inventory', 'product', 'location'], name='unique_inventory_line')]
+
+
+class StockReturn(models.Model):
+    class ReturnType(models.TextChoices):
+        CUSTOMER = 'CUSTOMER', 'Retour client'
+        SUPPLIER = 'SUPPLIER', 'Retour fournisseur'
+
+    class Condition(models.TextChoices):
+        RESTOCK = 'RESTOCK', 'Réintégrable au stock disponible'
+        DAMAGED = 'DAMAGED', 'Endommagé / Quarantaine'
+        RETURN_TO_SUPPLIER = 'RETURN_TO_SUPPLIER', 'Retourné au fournisseur'
+        SCRAP = 'SCRAP', 'Mis au rebut'
+
+    company = models.ForeignKey(Company, on_delete=models.PROTECT, related_name='stock_returns')
+    product = models.ForeignKey('products.Product', on_delete=models.PROTECT, related_name='stock_returns')
+    return_type = models.CharField(max_length=16, choices=ReturnType.choices)
+    condition = models.CharField(max_length=24, choices=Condition.choices)
+    quantity = models.PositiveIntegerField()
+    location = models.ForeignKey(StockLocation, on_delete=models.PROTECT, null=True, blank=True)
+    reference = models.CharField(max_length=100, blank=True, default='')
+    reason = models.CharField(max_length=255, blank=True, default='')
+    movement = models.ForeignKey(StockMovement, on_delete=models.SET_NULL, null=True, blank=True, related_name='stock_returns')
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='stock_returns')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        constraints = [models.CheckConstraint(condition=Q(quantity__gt=0), name='stock_return_quantity_positive')]
