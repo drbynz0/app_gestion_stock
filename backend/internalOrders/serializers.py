@@ -43,17 +43,53 @@ class InternalOrderSerializer(serializers.ModelSerializer):
         ]
 
     def create(self, validated_data):
+        from django.db import transaction
+        from django.db.models import Sum
+        from products.models import Product
+        from delivery_notes.models import DeliveryNote
+
         if 'company' not in validated_data and 'request' in self.context:
             validated_data['company'] = self.context['request'].user.company
+        company = validated_data['company']
         items_data = validated_data.pop('items')
         payments_data = validated_data.pop('payments', None)
-        order = InternalOrder.objects.create(**validated_data)
-        for item_data in items_data:
-            OrderItem.objects.create(order=order, **item_data)
-        if payments_data is not None:
-            for payment_data in payments_data:
-                Payment.objects.create(order=order, **payment_data)
-        return order
+
+        with transaction.atomic():
+            delivered_order_nums = list(
+                DeliveryNote.objects.filter(company=company).values_list('order_num', flat=True)
+            )
+            for item_data in items_data:
+                product = item_data.get('product')
+                qty = item_data.get('quantity', 0)
+                if product and qty > 0:
+                    locked_prod = Product.objects.select_for_update().get(pk=product.pk)
+                    reserved = (
+                        OrderItem.objects.filter(
+                            order__company=company,
+                            product=locked_prod,
+                            order__status__in=['pending', 'processing', 'toPay'],
+                        )
+                        .exclude(order__order_num__in=delivered_order_nums)
+                        .aggregate(total=Sum('quantity'))['total']
+                        or 0
+                    )
+                    available = max(0, (locked_prod.stock or 0) - reserved)
+                    if qty > available:
+                        raise serializers.ValidationError({
+                            'items': [
+                                f"Stock disponible insuffisant pour {locked_prod.name} "
+                                f"(Physique: {locked_prod.stock}, Réservé: {reserved}, "
+                                f"Disponible: {available}, Demandé: {qty})."
+                            ]
+                        })
+
+            order = InternalOrder.objects.create(**validated_data)
+            for item_data in items_data:
+                OrderItem.objects.create(order=order, **item_data)
+            if payments_data is not None:
+                for payment_data in payments_data:
+                    Payment.objects.create(order=order, **payment_data)
+            return order
     
     def update(self, instance, validated_data):
         items_data = validated_data.pop('items', None)

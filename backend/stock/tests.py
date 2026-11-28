@@ -428,3 +428,101 @@ class StockBusinessRulesTestCase(TestCase):
         content = csv_resp.content.decode('utf-8')
         self.assertIn('CLAV-001', content)
         self.assertIn('EXP-1', content)
+
+    def test_custom_threshold_and_delivery_note_reversal(self):
+        """Vérifie le seuil d'alerte personnalisé et la contrepassation lors de l'annulation d'un BL."""
+        self.product.min_stock_threshold = 10
+        self.product.save(update_fields=['min_stock_threshold'])
+
+        record_movement(
+            company=self.company,
+            actor=self.user,
+            product=self.product,
+            movement_type=StockMovement.Type.RECEIPT,
+            quantity=8,
+            to_location=self.loc_a,
+        )
+
+        # 8 <= 10 -> doit remonter en low_stock
+        alerts_resp = self.client.get('/api/stock/alerts/')
+        self.assertEqual(alerts_resp.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(alerts_resp.data['low_stock']), 1)
+
+        # Création d'un BL de 3 unités -> stock passe à 5
+        bl_resp = self.client.post(
+            '/api/delivery-notes/',
+            {
+                'note_number': 'BL-REV-1',
+                'date': timezone.now().isoformat(),
+                'client_name': 'Client Rev',
+                'prepared_by': 'Vendeur',
+                'order_num': 'ORD-REV-1',
+                'items': [{'product_code': 'CLAV-001', 'description': 'Clavier', 'quantity': 3, 'unit_price': 80.0}],
+            },
+            format='json',
+        )
+        self.assertEqual(bl_resp.status_code, status.HTTP_201_CREATED)
+        bl_id = bl_resp.data['id']
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.stock, 5)
+
+        # Annulation/suppression du BL -> contrepassation réintègre les 3 unités (stock revient à 8)
+        del_resp = self.client.delete(f'/api/delivery-notes/{bl_id}/')
+        self.assertEqual(del_resp.status_code, status.HTTP_204_NO_CONTENT)
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.stock, 8)
+        self.assertTrue(
+            StockMovement.objects.filter(
+                company=self.company,
+                product=self.product,
+                reference='ANNUL-BL-BL-REV-1',
+                movement_type=StockMovement.Type.RECEIPT,
+            ).exists()
+        )
+
+    def test_internal_order_reserves_available_without_premature_physical_issue(self):
+        """Une commande client diminue le disponible (réservation) sans diminuer le stock physique."""
+        record_movement(
+            company=self.company,
+            actor=self.user,
+            product=self.product,
+            movement_type=StockMovement.Type.RECEIPT,
+            quantity=10,
+            to_location=self.loc_a,
+        )
+
+        # Commande client de 6 unités -> physique reste 10, réservé 6, disponible 4
+        ord_payload = {
+            'order_num': 'CMD-RES-1',
+            'client_id': 1,
+            'client_name': 'Client Alpha',
+            'type': 'inStore',
+            'payment_method': 'cash',
+            'total_price': '480.00',
+            'total_paid': '0.00',
+            'remaining_price': '480.00',
+            'status': 'pending',
+            'items': [{
+                'product': self.product.id,
+                'product_ref': self.product.code,
+                'product_name': self.product.name,
+                'quantity': 6,
+                'price': '80.00',
+            }],
+        }
+        r1 = self.client.post('/api/internal-orders/', ord_payload, format='json')
+        self.assertEqual(r1.status_code, status.HTTP_201_CREATED)
+
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.stock, 10)  # Physique inchangé
+
+        prod_resp = self.client.get(f'/api/products/details/{self.product.id}/')
+        self.assertEqual(prod_resp.status_code, status.HTTP_200_OK)
+        self.assertEqual(prod_resp.data['reserved_stock'], 6)
+        self.assertEqual(prod_resp.data['available_stock'], 4)
+
+        # Deuxième commande de 5 unités (> 4 disponibles) -> refusée !
+        ord_payload['order_num'] = 'CMD-RES-2'
+        ord_payload['items'][0]['quantity'] = 5
+        r2 = self.client.post('/api/internal-orders/', ord_payload, format='json')
+        self.assertEqual(r2.status_code, status.HTTP_400_BAD_REQUEST)

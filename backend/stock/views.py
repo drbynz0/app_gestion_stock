@@ -134,9 +134,10 @@ class StockSummaryView(APIView):
                 total_purchase_val += (qty * p_price)
                 total_selling_val += (qty * s_price)
 
+            threshold = p.min_stock_threshold if p.min_stock_threshold is not None else 5
             if qty <= 0:
                 out_of_stock += 1
-            elif qty <= 5:
+            elif qty <= threshold:
                 low_stock += 1
             else:
                 in_stock += 1
@@ -190,8 +191,8 @@ class StockAlertsView(APIView):
             .order_by('name')
         )
         low_stock = list(
-            Product.objects.filter(company=company, stock__gt=0, stock__lte=5)
-            .values('id', 'name', 'code', 'stock')
+            Product.objects.filter(company=company, stock__gt=0, stock__lte=F('min_stock_threshold'))
+            .values('id', 'name', 'code', 'stock', 'min_stock_threshold')
             .order_by('stock', 'name')
         )
         pending_orders = list(

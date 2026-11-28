@@ -55,7 +55,31 @@ class DeliveryNoteViewSet(CompanyQuerysetMixin, viewsets.ModelViewSet):
             "file-document-outline",
         )
 
+    @transaction.atomic
     def perform_destroy(self, instance):
+        company = self.request.user.company
         ref = getattr(instance, 'note_number', instance.id)
+        dest_location = get_default_location(company)
+
+        # Contrepassation traçable : réintègre les quantités sorties lors de la création du BL
+        for item in instance.items.all():
+            qty = item.quantity
+            if qty <= 0:
+                continue
+            product = Product.objects.filter(company=company, code=item.product_code).first()
+            if not product:
+                product = Product.objects.filter(company=company, name=item.description).first()
+            if product:
+                record_movement(
+                    company=company,
+                    actor=self.request.user,
+                    product=product,
+                    movement_type=StockMovement.Type.RECEIPT,
+                    quantity=qty,
+                    to_location=dest_location,
+                    reference=f"ANNUL-BL-{ref}",
+                    reason=f"Contrepassation suite à annulation du bon de livraison #{ref}",
+                )
+
         instance.delete()
-        log_activity(self.request.user.company, f"Bon de livraison supprimé : #{ref}", "trash-can-outline")
+        log_activity(company, f"Bon de livraison annulé (stock réintégré) : #{ref}", "trash-can-outline")

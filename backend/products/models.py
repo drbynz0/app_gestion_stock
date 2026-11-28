@@ -25,6 +25,7 @@ class Product(models.Model):
         related_name='products'
     )
     stock = models.IntegerField(default=0)
+    min_stock_threshold = models.PositiveIntegerField(default=5)
     available = models.BooleanField(default=True)
     purchase_price = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     price = models.DecimalField(max_digits=10, decimal_places=2)
