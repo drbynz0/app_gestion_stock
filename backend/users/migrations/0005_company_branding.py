@@ -6,5 +6,5 @@ class Migration(migrations.Migration):
 
     operations = [
         migrations.AddField(model_name='company', name='logo_uri', field=models.TextField(blank=True, default='')),
-        migrations.AddField(model_name='company', name='primary_color', field=models.CharField(default='#00E599', max_length=9)),
+        migrations.AddField(model_name='company', name='primary_color', field=models.CharField(default='#6fc6e0', max_length=9)),
     ]

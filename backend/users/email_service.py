@@ -205,8 +205,8 @@ def _render_base_email(title: str, subtitle: str, body_html: str) -> str:
           <!-- Header Banner -->
           <tr>
             <td style="padding: 32px 32px 24px; background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); border-bottom: 1px solid #334155; text-align: center;">
-              <div style="display: inline-block; padding: 10px 16px; background-color: rgba(0, 229, 153, 0.12); border-radius: 12px; border: 1px solid rgba(0, 229, 153, 0.3); margin-bottom: 14px;">
-                <span style="color: #00E599; font-weight: 800; font-size: 16px; letter-spacing: 1px;">GESTION DE STOCK PRO</span>
+              <div style="display: inline-block; padding: 10px 16px; background-color: #6fc6e01f; border-radius: 12px; border: 1px solid rgba(0, 229, 153, 0.3); margin-bottom: 14px;">
+                <span style="color: #6fc6e0; font-weight: 800; font-size: 16px; letter-spacing: 1px;">GESTION DE STOCK PRO</span>
               </div>
               <h1 style="margin: 0; font-size: 22px; font-weight: 700; color: #ffffff;">{title}</h1>
               {f'<p style="margin: 8px 0 0; font-size: 14px; color: #94a3b8;">{subtitle}</p>' if subtitle else ''}
@@ -249,7 +249,7 @@ def send_verification_code_email(email: str, code: str, purpose: str = "Vérific
       <p>Voici votre code de vérification à 6 chiffres requis pour valider votre action :</p>
       
       <div style="text-align: center; margin: 30px 0;">
-        <div style="display: inline-block; letter-spacing: 10px; font-size: 34px; font-weight: 900; color: #00E599; background: #0b1329; padding: 16px 28px; border-radius: 12px; border: 2px dashed #00E599;">
+        <div style="display: inline-block; letter-spacing: 10px; font-size: 34px; font-weight: 900; color: #6fc6e0; background: #0b1329; padding: 16px 28px; border-radius: 12px; border: 2px dashed #6fc6e0;">
           {code}
         </div>
       </div>
@@ -284,10 +284,10 @@ def send_company_welcome_email(user, company) -> bool:
       <p>Votre entreprise <strong>{company.name}</strong> a été initialisée avec succès avec tous ses modules de gestion :</p>
       
       <div style="background-color: #0b1329; border-radius: 12px; padding: 18px 20px; margin: 20px 0; border: 1px solid #334155;">
-        <div style="margin-bottom: 8px;"><strong style="color: #00E599;">Entreprise :</strong> {company.name}</div>
-        <div style="margin-bottom: 8px;"><strong style="color: #00E599;">Identifiant entreprise :</strong> @{company.company_username or company.slug}</div>
-        <div style="margin-bottom: 8px;"><strong style="color: #00E599;">Admin principal :</strong> @{user.username}</div>
-        <div><strong style="color: #00E599;">Devise principale :</strong> {company.currency}</div>
+        <div style="margin-bottom: 8px;"><strong style="color: #6fc6e0;">Entreprise :</strong> {company.name}</div>
+        <div style="margin-bottom: 8px;"><strong style="color: #6fc6e0;">Identifiant entreprise :</strong> @{company.company_username or company.slug}</div>
+        <div style="margin-bottom: 8px;"><strong style="color: #6fc6e0;">Admin principal :</strong> @{user.username}</div>
+        <div><strong style="color: #6fc6e0;">Devise principale :</strong> {company.currency}</div>
       </div>
 
       <p>En tant qu'<strong>administrateur principal</strong>, vous bénéficiez de tous les accès :</p>
