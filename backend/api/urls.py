@@ -46,6 +46,7 @@ urlpatterns = [
     path('api/', include('assistant.urls')),
     path('api/stock/', include('stock.urls')),
     path('api/', include('watched.urls')),
+    path('api/storefront/', include('storefront.urls')),
 ]
 
 if settings.DEBUG:

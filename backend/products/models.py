@@ -17,6 +17,7 @@ class Product(models.Model):
     company = models.ForeignKey(Company, on_delete=models.PROTECT, related_name='products', editable=False)
     name = models.CharField(max_length=255)
     variants = models.IntegerField(default=0)
+    variant_options = models.JSONField(default=list, blank=True)
     marque = models.CharField(max_length=100)
     code = models.CharField(max_length=50)
     category = models.ForeignKey(
@@ -27,6 +28,7 @@ class Product(models.Model):
     stock = models.IntegerField(default=0)
     min_stock_threshold = models.PositiveIntegerField(default=5)
     available = models.BooleanField(default=True)
+    storefront_visible = models.BooleanField(default=False)
     purchase_price = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     price = models.DecimalField(max_digits=10, decimal_places=2)
     promo_price = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)

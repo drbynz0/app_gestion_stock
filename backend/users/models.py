@@ -29,6 +29,8 @@ class Company(models.Model):
     currency = models.CharField(max_length=3, default='MAD')
     logo_uri = models.TextField(blank=True, default='')
     primary_color = models.CharField(max_length=9, default='#6fc6e0')
+    storefront_enabled = models.BooleanField(default=False)
+    storefront_description = models.TextField(blank=True, default='')
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

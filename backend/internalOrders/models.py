@@ -20,10 +20,24 @@ class InternalOrder(models.Model):
         ('online', 'online'),
         ('inStore', 'inStore'),
     ]
+    SOURCE_CHOICES = [
+        ('mobile', 'Mobile app'),
+        ('storefront', 'Client website'),
+    ]
+    FULFILLMENT_CHOICES = [
+        ('delivery', 'Livraison'),
+        ('pickup', 'Retrait en boutique'),
+    ]
 
     order_num = models.CharField(max_length=100, unique=True)
     client_id = models.IntegerField(null=False, blank=True)
     client_name = models.CharField(max_length=255)
+    client_email = models.EmailField(blank=True, default='')
+    client_phone = models.CharField(max_length=30, blank=True, default='')
+    shipping_address = models.TextField(blank=True, default='')
+    source = models.CharField(max_length=20, choices=SOURCE_CHOICES, default='mobile')
+    fulfillment_method = models.CharField(max_length=16, choices=FULFILLMENT_CHOICES, blank=True, default='')
+    customer_consent_at = models.DateTimeField(null=True, blank=True)
     type = models.CharField(max_length=20, choices=TYPE_ORDER_CHOICES)
     date = models.DateTimeField(auto_now_add=True)
     payment_method = models.CharField(max_length=20, choices=PAYMENT_METHOD_CHOICES)

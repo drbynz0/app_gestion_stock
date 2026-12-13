@@ -15,6 +15,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 import os
 import environ
+from urllib.parse import urlsplit
 
 env = environ.Env()
 
@@ -82,6 +83,7 @@ INSTALLED_APPS = [
     'assistant',
     'stock',
     'watched',
+    'storefront',
 ]
 
 REST_FRAMEWORK = {
@@ -98,7 +100,13 @@ REST_FRAMEWORK = {
         'rest_framework.parsers.MultiPartParser',
         'rest_framework.parsers.FormParser',
     ],
+    'DEFAULT_THROTTLE_RATES': {
+        'storefront': '120/hour',
+        'storefront_order': '12/hour',
+    },
 }
+
+STOREFRONT_PUBLIC_URL = env('STOREFRONT_PUBLIC_URL', default='')
 
 
 MIDDLEWARE = [
@@ -114,16 +122,23 @@ MIDDLEWARE = [
 
 ROOT_URLCONF = 'api.urls'
 
-CORS_ALLOW_ALL_ORIGINS = True
+CORS_ALLOW_ALL_ORIGINS = env.bool('CORS_ALLOW_ALL_ORIGINS', default=False)
 
-CORS_ALLOWED_ORIGINS = [
+CORS_ALLOWED_ORIGINS = env.list('CORS_ALLOWED_ORIGINS', default=[
     "https://comparable-arlee-drbynz-e68d4d38.koyeb.app",
     "https://appstock-production.up.railway.app",
     "http://localhost:3000",
+    "http://localhost:4174",
+    "http://127.0.0.1:4174",
     "http://127.0.0.1:8000",
     "https://3f4a-45-218-97-102.ngrok-free.app",
     "https://b8d6-196-206-9-241.ngrok-free.app",
-]
+])
+storefront_origin = urlsplit(STOREFRONT_PUBLIC_URL)
+if storefront_origin.scheme in ('http', 'https') and storefront_origin.netloc:
+    storefront_origin_url = f'{storefront_origin.scheme}://{storefront_origin.netloc}'
+    if storefront_origin_url not in CORS_ALLOWED_ORIGINS:
+        CORS_ALLOWED_ORIGINS.append(storefront_origin_url)
 
 ALLOWED_HOSTS = env.list('ALLOWED_HOSTS', default=[
     'app-gestion-stock-hqge.onrender.com',
@@ -135,10 +150,9 @@ ALLOWED_HOSTS = env.list('ALLOWED_HOSTS', default=[
     'localhost',
     '0.0.0.0',
     'backend',
-    '*',
 ])
 
-X_FRAME_OPTIONS = 'ALLOWALL'
+X_FRAME_OPTIONS = 'DENY'
 
 TEMPLATES = [
     {

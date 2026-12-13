@@ -148,15 +148,15 @@ class InternalOrderInvoiceView(APIView):
         currency = getattr(company, 'currency', 'MAD')
 
         # Récupération informations client
-        client_phone = '-'
-        client_email = '-'
-        client_address = '-'
+        client_phone = order.client_phone or '-'
+        client_email = order.client_email or '-'
+        client_address = order.shipping_address or '-'
         client_ice = None
         try:
             customer = Customer.objects.get(company=company, id=order.client_id)
-            if customer.phone_number: client_phone = customer.phone_number
-            if customer.email: client_email = customer.email
-            if customer.address: client_address = customer.address
+            if client_phone == '-' and customer.phone_number: client_phone = customer.phone_number
+            if client_email == '-' and customer.email: client_email = customer.email
+            if client_address == '-' and customer.address: client_address = customer.address
             if customer.ice: client_ice = customer.ice
         except Exception:
             pass
@@ -353,13 +353,14 @@ class InternalOrderInvoiceSendView(APIView):
         order = get_object_or_404(InternalOrder, pk=pk, company=request.user.company)
 
         # Récupérer l'e-mail du client enregistré en base
-        client_email = None
-        try:
-            customer = Customer.objects.get(company=request.user.company, id=order.client_id)
-            if customer.email and customer.email.strip():
-                client_email = customer.email.strip()
-        except Customer.DoesNotExist:
-            pass
+        client_email = order.client_email.strip() or None
+        if not client_email and order.client_id > 0:
+            try:
+                customer = Customer.objects.get(company=request.user.company, id=order.client_id)
+                if customer.email and customer.email.strip():
+                    client_email = customer.email.strip()
+            except Customer.DoesNotExist:
+                pass
 
         # Si aucun e-mail enregistré pour ce client, arrêt immédiat sans déclenchement
         if not client_email:

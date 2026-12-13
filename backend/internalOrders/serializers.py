@@ -37,10 +37,12 @@ class InternalOrderSerializer(serializers.ModelSerializer):
     class Meta:
         model = InternalOrder
         fields = [
-            'id', 'order_num', 'client_id', 'client_name', 'type', 'date',
+            'id', 'order_num', 'client_id', 'client_name', 'client_email', 'client_phone',
+            'shipping_address', 'source', 'fulfillment_method', 'customer_consent_at', 'type', 'date',
             'payment_method', 'total_price', 'total_paid', 'remaining_price',
             'status', 'description', 'items', 'payments', 'created_at', 'updated_at'
         ]
+        read_only_fields = ['customer_consent_at']
 
     def create(self, validated_data):
         from django.db import transaction
