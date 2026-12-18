@@ -4,6 +4,8 @@ backend/.env
 frontend/.env
 frontend/.env.*
 !frontend/.env.example
+frontend/android/app/debug.keystore
+frontend/android/app/src/main/assets/index.android.bundle
 
 # Python generated files and virtual environments
 **/__pycache__/
