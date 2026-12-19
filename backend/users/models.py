@@ -15,9 +15,19 @@ def validate_username_format(value):
 
 class Company(models.Model):
     """Tenant boundary. All business data belongs to exactly one company."""
+    COUNTRY_CHOICES = (
+        ('KM', 'Comores'),
+        ('FR', 'France'),
+        ('MA', 'Maroc'),
+    )
+
     name = models.CharField(max_length=160)
     slug = models.SlugField(unique=True)
     company_username = models.CharField(max_length=100, unique=True, null=True, blank=True)
+    country = models.CharField(max_length=2, choices=COUNTRY_CHOICES, blank=True, default='')
+    city = models.CharField(max_length=120, blank=True, default='')
+    region = models.CharField(max_length=120, blank=True, default='')
+    island = models.CharField(max_length=100, blank=True, default='')
     created_by = models.ForeignKey(
         'User',
         on_delete=models.SET_NULL,
@@ -31,6 +41,11 @@ class Company(models.Model):
     primary_color = models.CharField(max_length=9, default='#6fc6e0')
     storefront_enabled = models.BooleanField(default=False)
     storefront_description = models.TextField(blank=True, default='')
+    sector = models.CharField(max_length=120, blank=True, default='')
+    contact_phone = models.CharField(max_length=30, blank=True, default='')
+    contact_email = models.EmailField(blank=True, default='')
+    address = models.TextField(blank=True, default='')
+    website = models.URLField(max_length=255, blank=True, default='')
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -130,3 +145,12 @@ class VerificationCode(models.Model):
 
     def __str__(self):
         return f"{self.code_type} code for {self.target} ({self.code})"
+
+
+class SignupEmailVerification(models.Model):
+    email = models.EmailField(unique=True)
+    verified_at = models.DateTimeField(auto_now=True)
+    expires_at = models.DateTimeField()
+
+    def __str__(self):
+        return f"Verified signup email: {self.email}"

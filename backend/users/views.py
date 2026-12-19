@@ -1,6 +1,7 @@
 import random
 import uuid
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils.text import slugify
 from django.contrib.auth import authenticate
@@ -11,7 +12,14 @@ from rest_framework.authtoken.models import Token
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .models import User, SellerPrivileges, Company, VerificationCode
+from .models import (
+    User,
+    SellerPrivileges,
+    Company,
+    VerificationCode,
+    SignupEmailVerification,
+    validate_username_format,
+)
 from .permissions import IsSeller
 from .permissions_company import IsCompanyAdmin, IsCompanyPrimaryAdmin
 from .tenancy import IsCompanyUser
@@ -156,15 +164,60 @@ class SendVerificationCodeView(APIView):
         target = str(request.data.get('target', '')).strip()
         code_type = str(request.data.get('type', 'EMAIL')).upper()
         check_only = bool(request.data.get('check_only', False))
+        if code_type == 'EMAIL':
+            target = target.lower()
 
         if not target:
             return Response({'error': 'La cible (email ou téléphone) est requise.'}, status=status.HTTP_400_BAD_REQUEST)
+        if code_type in ('USERNAME', 'COMPANY_USERNAME'):
+            if not check_only:
+                return Response({'error': 'Type de code invalide.'}, status=status.HTTP_400_BAD_REQUEST)
+            username = target.lower()
+            if code_type == 'COMPANY_USERNAME' and len(username) > 100:
+                return Response(
+                    {'error': "L'identifiant de l'entreprise ne peut pas dépasser 100 caractères."},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+            try:
+                validate_username_format(username)
+            except ValidationError as exc:
+                return Response({'error': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+            taken = (
+                User.objects.filter(username__iexact=username).exists()
+                if code_type == 'USERNAME'
+                else Company.objects.filter(company_username__iexact=username).exists()
+            )
+            if taken:
+                message = (
+                    "Ce nom d'utilisateur est déjà utilisé."
+                    if code_type == 'USERNAME'
+                    else "Cet identifiant d'entreprise est déjà utilisé."
+                )
+                return Response(
+                    {'available': False, 'message': message},
+                    status=status.HTTP_200_OK
+                )
+            message = (
+                "Ce nom d'utilisateur est disponible."
+                if code_type == 'USERNAME'
+                else "Cet identifiant d'entreprise est disponible."
+            )
+            return Response(
+                {'available': True, 'message': message},
+                status=status.HTTP_200_OK
+            )
+
         if code_type not in ('EMAIL', 'SMS'):
             return Response({'error': 'Type de code invalide.'}, status=status.HTTP_400_BAD_REQUEST)
 
         # Vérification d'unicité pour l'adresse e-mail avant tout envoi de code
         if code_type == 'EMAIL':
             if User.objects.filter(email__iexact=target).exists():
+                if check_only:
+                    return Response(
+                        {'available': False, 'message': 'Cette adresse e-mail est déjà utilisée par un compte existant.'},
+                        status=status.HTTP_200_OK
+                    )
                 return Response(
                     {'error': 'Cette adresse e-mail est déjà utilisée par un compte existant.'},
                     status=status.HTTP_400_BAD_REQUEST
@@ -175,7 +228,7 @@ class SendVerificationCodeView(APIView):
         code = f"{random.randint(100000, 999999)}"
         user = request.user if request.user.is_authenticated else None
 
-        VerificationCode.objects.create(
+        verification_code = VerificationCode.objects.create(
             user=user,
             code_type=code_type,
             target=target,
@@ -191,6 +244,12 @@ class SendVerificationCodeView(APIView):
                 code=code,
                 purpose="Validation d'adresse email - Création d'entreprise"
             )
+            if not email_sent and not settings.DEBUG:
+                verification_code.delete()
+                return Response(
+                    {'error': "Impossible d'envoyer le code de vérification. Réessayez plus tard."},
+                    status=status.HTTP_503_SERVICE_UNAVAILABLE,
+                )
         elif code_type == 'SMS':
             from .sms_service import send_sms
             sms_res = send_sms(
@@ -228,7 +287,7 @@ class SendVerificationCodeView(APIView):
             'sms_sent': sms_sent,
             'email_sent': email_sent,
         }
-        if getattr(settings, 'DEBUG', False) or not sms_sent:
+        if settings.DEBUG:
             response_data['dev_code'] = code
 
         return Response(response_data)
@@ -238,10 +297,13 @@ class VerifyCodeView(APIView):
     """Vérification du code SMS ou Email à 6 chiffres."""
     permission_classes = [permissions.AllowAny]
 
+    @transaction.atomic
     def post(self, request):
         target = str(request.data.get('target', '')).strip()
         code = str(request.data.get('code', '')).strip()
         code_type = str(request.data.get('type', 'EMAIL')).upper()
+        if code_type == 'EMAIL':
+            target = target.lower()
 
         code_entry = VerificationCode.objects.filter(
             target=target,
@@ -249,7 +311,7 @@ class VerifyCodeView(APIView):
             code_type=code_type,
             is_used=False,
             expires_at__gte=timezone.now()
-        ).first()
+        ).select_for_update().first()
 
         if not code_entry:
             return Response({'verified': False, 'error': 'Code invalide ou expiré.'}, status=status.HTTP_400_BAD_REQUEST)
@@ -267,6 +329,11 @@ class VerifyCodeView(APIView):
                 request.user.phone_verified = True
                 request.user.phone = target
                 request.user.save(update_fields=['phone_verified', 'phone'])
+        elif code_type == 'EMAIL':
+            SignupEmailVerification.objects.update_or_create(
+                email=target,
+                defaults={'expires_at': timezone.now() + timedelta(hours=24)},
+            )
 
         return Response({'verified': True, 'message': 'Vérification réussie.'})
 
@@ -435,6 +502,10 @@ class CompanySettingsView(APIView):
             'id': company.id,
             'name': company.name,
             'company_username': company.company_username or company.slug,
+            'country': company.country,
+            'city': company.city,
+            'region': company.region,
+            'island': company.island,
             'currency': company.currency,
             'logo_uri': company.logo_uri,
             'primary_color': company.primary_color,
@@ -575,16 +646,42 @@ class CompanyRegisterView(APIView):
         company_username = data.get('company_username') or slug
 
         username = data['username'].strip().lower()
-        if User.objects.filter(username=username).exists():
+        if User.objects.filter(username__iexact=username).exists():
             return Response({'username': ["Ce nom d'utilisateur est déjà utilisé."]}, status=status.HTTP_400_BAD_REQUEST)
-        if User.objects.filter(email=data['email']).exists():
+        if User.objects.filter(email__iexact=data['email']).exists():
             return Response({'email': ["Cette adresse e-mail est déjà associée à un compte."]}, status=status.HTTP_400_BAD_REQUEST)
+        email_verification = SignupEmailVerification.objects.select_for_update().filter(
+            email__iexact=data['email'],
+            expires_at__gte=timezone.now(),
+        ).first()
+        if not email_verification:
+            return Response(
+                {'email': ["Vérifiez votre adresse e-mail avant de créer l'entreprise."]},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        if data.get('company_username') and Company.objects.filter(
+            company_username__iexact=data['company_username']
+        ).exists():
+            return Response(
+                {'company_username': ["Cet identifiant d'entreprise est déjà utilisé."]},
+                status=status.HTTP_400_BAD_REQUEST
+            )
 
         # 1. Créer l'entreprise
         company_kwargs = {
             'name': data['company_name'],
             'slug': slug,
             'company_username': company_username,
+            'country': data['country'],
+            'city': data['city'].strip(),
+            'region': data['region'].strip(),
+            'island': data.get('island', '').strip(),
+            'sector': data.get('sector', ''),
+            'contact_phone': data.get('contact_phone') or data.get('phone', ''),
+            'contact_email': data.get('contact_email', ''),
+            'address': data.get('address', ''),
+            'website': data.get('website', ''),
+            'storefront_description': data.get('storefront_description', ''),
         }
         if data.get('logo_uri'):
             company_kwargs['logo_uri'] = data['logo_uri']
@@ -601,13 +698,12 @@ class CompanyRegisterView(APIView):
             password=data['password'],
             first_name=data.get('first_name', ''),
             last_name=data.get('last_name', ''),
-            phone=data['phone'],
             user_type='ADMIN',
             is_primary_admin=True,
-            phone_verified=True,
             email_verified=True,
             company=company,
         )
+        email_verification.delete()
 
         company.created_by = user
         company.save(update_fields=['created_by'])
@@ -659,9 +755,19 @@ class CompanyRegisterView(APIView):
                 'name': company.name,
                 'company_username': company.company_username,
                 'slug': company.slug,
+                'country': company.country,
+                'city': company.city,
+                'region': company.region,
+                'island': company.island,
                 'currency': company.currency,
                 'logo_uri': company.logo_uri,
                 'primary_color': company.primary_color,
+                'sector': company.sector,
+                'storefront_description': company.storefront_description,
+                'contact_phone': company.contact_phone,
+                'contact_email': company.contact_email,
+                'address': company.address,
+                'website': company.website,
             },
             'warehouse': {
                 'id': wh.id,

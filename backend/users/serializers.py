@@ -171,10 +171,20 @@ class ProfileUpdateSerializer(serializers.ModelSerializer):
 
 class CompanyRegisterSerializer(serializers.Serializer):
     company_name = serializers.CharField(max_length=160)
-    company_username = serializers.CharField(max_length=100, required=False, allow_blank=True, validators=[validate_username_format])
+    company_username = serializers.CharField(max_length=100, required=False, allow_blank=True)
+    country = serializers.ChoiceField(choices=Company.COUNTRY_CHOICES)
+    city = serializers.CharField(max_length=120)
+    region = serializers.CharField(max_length=120)
+    island = serializers.CharField(max_length=100, required=False, allow_blank=True, default='')
     username = serializers.CharField(max_length=150, validators=[validate_username_format])
     email = serializers.EmailField(required=True)
-    phone = serializers.CharField(max_length=30, required=True)
+    phone = serializers.CharField(max_length=30, required=False, allow_blank=True, write_only=True)
+    contact_phone = serializers.CharField(max_length=30, required=False, allow_blank=True, default='')
+    contact_email = serializers.EmailField(required=False, allow_blank=True, default='')
+    address = serializers.CharField(required=False, allow_blank=True, default='')
+    website = serializers.URLField(max_length=255, required=False, allow_blank=True, default='')
+    sector = serializers.CharField(max_length=120, required=False, allow_blank=True, default='')
+    storefront_description = serializers.CharField(max_length=500, required=False, allow_blank=True, default='')
     password = serializers.CharField(write_only=True, min_length=6)
     first_name = serializers.CharField(max_length=150, required=False, allow_blank=True, default='')
     last_name = serializers.CharField(max_length=150, required=False, allow_blank=True, default='')
@@ -187,3 +197,17 @@ class CompanyRegisterSerializer(serializers.Serializer):
         val = value.strip().lower()
         validate_username_format(val)
         return val
+
+    def validate_company_username(self, value):
+        val = value.strip().lower()
+        if val:
+            validate_username_format(val)
+            if Company.objects.filter(company_username__iexact=val).exists():
+                raise serializers.ValidationError("Cet identifiant d'entreprise est déjà utilisé.")
+        return val
+
+    def validate_email(self, value):
+        email = value.strip().lower()
+        if User.objects.filter(email__iexact=email).exists():
+            raise serializers.ValidationError("Cette adresse e-mail est déjà associée à un compte.")
+        return email

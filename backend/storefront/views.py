@@ -332,9 +332,18 @@ class StorefrontManagementView(APIView):
             'public_url': public_url,
             'description': company.storefront_description,
             'company_name': company.name,
+            'country': company.country,
+            'city': company.city,
+            'region': company.region,
+            'island': company.island,
             'logo_uri': company.logo_uri,
             'primary_color': company.primary_color,
             'currency': company.currency,
+            'sector': company.sector,
+            'contact_phone': company.contact_phone,
+            'contact_email': company.contact_email,
+            'address': company.address,
+            'website': company.website,
         }
 
     def get(self, request):

@@ -2,7 +2,7 @@ import {Platform} from 'react-native';
 import Config from 'react-native-config';
 
 const PRODUCTION_API_URL = 'https://app-gestion-stock-hqge.onrender.com/api';
-export const DEFAULT_APP_NAME = 'Gestion Stock';
+export const DEFAULT_APP_NAME = 'SWARAFA';
 
 const getInitialApiUrl = (): string => {
   // 1. Si l'application tourne en mode Release (APK installé), forcer l'URL de production

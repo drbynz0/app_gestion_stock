@@ -10,7 +10,12 @@ class PublicStoreSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Company
-        fields = ['name', 'slug', 'logo_uri', 'primary_color', 'currency', 'storefront_description', 'product_count']
+        fields = [
+            'name', 'slug', 'logo_uri', 'primary_color', 'currency',
+            'country', 'city', 'region', 'island',
+            'storefront_description', 'sector', 'contact_phone', 'contact_email',
+            'address', 'website', 'product_count',
+        ]
 
 
 class PublicStoreProductSerializer(serializers.ModelSerializer):

@@ -1,12 +1,124 @@
 from django.test import TestCase
+from unittest.mock import patch
 from django.core.exceptions import ValidationError
 from rest_framework.test import APIClient
 from rest_framework import status
-from users.models import Company, User, VerificationCode
+from users.models import Company, SignupEmailVerification, User, VerificationCode
 
 class CompanyArchitectureTestCase(TestCase):
     def setUp(self):
         self.client = APIClient()
+
+    @patch('users.views.send_company_welcome_email')
+    def test_company_registration_saves_public_contact_without_phone_verification(self, _send_welcome):
+        with patch('users.views.send_verification_code_email', return_value=True):
+            send_code = self.client.post('/api/security/send-code/', {
+                'target': 'admin@atelier.test',
+                'type': 'EMAIL',
+            }, format='json')
+        self.assertEqual(send_code.status_code, status.HTTP_200_OK)
+        verify_code = self.client.post('/api/security/verify-code/', {
+            'target': 'ADMIN@ATELIER.TEST',
+            'code': VerificationCode.objects.filter(target='admin@atelier.test').latest('id').code,
+            'type': 'EMAIL',
+        }, format='json')
+        self.assertEqual(verify_code.status_code, status.HTTP_200_OK)
+        self.assertTrue(verify_code.data['verified'])
+
+        response = self.client.post('/api/companies/register/', {
+            'company_name': 'Atelier Test',
+            'company_username': 'atelier_test',
+            'country': 'MA',
+            'city': 'Casablanca',
+            'region': 'Casablanca-Settat',
+            'username': 'atelier_admin',
+            'email': 'admin@atelier.test',
+            'password': 'SecurePass123!',
+            'first_name': 'Admin',
+            'last_name': 'Atelier',
+            'storefront_description': 'Une entreprise de test pour ses clients.',
+            'sector': 'Artisanat',
+            'contact_phone': '+212612345678',
+            'contact_email': 'contact@atelier.test',
+            'address': 'Casablanca',
+            'website': 'https://atelier.test',
+        }, format='json')
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        company = Company.objects.get(pk=response.data['company']['id'])
+        user = User.objects.get(username='atelier_admin')
+        self.assertEqual(company.contact_phone, '+212612345678')
+        self.assertEqual(company.contact_email, 'contact@atelier.test')
+        self.assertEqual(company.country, 'MA')
+        self.assertEqual(company.city, 'Casablanca')
+        self.assertEqual(company.region, 'Casablanca-Settat')
+        self.assertEqual(company.storefront_description, 'Une entreprise de test pour ses clients.')
+        self.assertFalse(user.phone)
+        self.assertFalse(user.phone_verified)
+        self.assertFalse(SignupEmailVerification.objects.filter(email='admin@atelier.test').exists())
+
+        company.storefront_enabled = True
+        company.save(update_fields=['storefront_enabled'])
+        store_response = self.client.get(f'/api/storefront/shops/{company.slug}/')
+        self.assertEqual(store_response.status_code, status.HTTP_200_OK)
+        self.assertEqual(store_response.data['contact_phone'], '+212612345678')
+        self.assertEqual(store_response.data['website'], 'https://atelier.test')
+        self.assertEqual(store_response.data['country'], 'MA')
+        self.assertEqual(store_response.data['city'], 'Casablanca')
+        self.assertEqual(store_response.data['region'], 'Casablanca-Settat')
+
+        duplicate_email = self.client.post('/api/companies/register/', {
+            'company_name': 'Deuxième entreprise',
+            'country': 'MA',
+            'city': 'Rabat',
+            'region': 'Rabat-Salé-Kénitra',
+            'username': 'another_admin',
+            'email': 'ADMIN@ATELIER.TEST',
+            'password': 'SecurePass123!',
+        }, format='json')
+        self.assertEqual(duplicate_email.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn('email', duplicate_email.data)
+        self.assertEqual(Company.objects.filter(created_by__email__iexact='admin@atelier.test').count(), 1)
+
+    def test_company_registration_rejects_unsupported_country(self):
+        response = self.client.post('/api/companies/register/', {
+            'company_name': 'Entreprise Test',
+            'country': 'US',
+            'city': 'New York',
+            'region': 'New York',
+            'username': 'test_admin',
+            'email': 'admin@example.test',
+            'password': 'SecurePass123!',
+        }, format='json')
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn('country', response.data)
+
+    def test_company_registration_requires_a_verified_unique_email(self):
+        payload = {
+            'company_name': 'Entreprise Non Vérifiée',
+            'country': 'FR',
+            'city': 'Paris',
+            'region': 'Île-de-France',
+            'username': 'unverified_admin',
+            'email': 'unverified@example.test',
+            'password': 'SecurePass123!',
+        }
+        response = self.client.post('/api/companies/register/', payload, format='json')
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn('email', response.data)
+        self.assertFalse(Company.objects.filter(name='Entreprise Non Vérifiée').exists())
+
+        User.objects.create_user(
+            username='existing_admin',
+            email='already-used@example.test',
+            password='SecurePass123!',
+        )
+        duplicate = self.client.post('/api/security/send-code/', {
+            'target': 'ALREADY-USED@EXAMPLE.TEST',
+            'type': 'EMAIL',
+        }, format='json')
+        self.assertEqual(duplicate.status_code, status.HTTP_400_BAD_REQUEST)
 
     def test_username_validation(self):
         # Valid username
@@ -42,7 +154,8 @@ class CompanyArchitectureTestCase(TestCase):
         with self.assertRaises(ValidationError):
             user_invalid_char.full_clean()
 
-    def test_verification_code_api_flow(self):
+    @patch('users.views.send_verification_code_email', return_value=True)
+    def test_verification_code_api_flow(self, _send_email):
         # 1. Send verification code
         resp = self.client.post('/api/security/send-code/', {
             'target': 'verify@example.com',
