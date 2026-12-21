@@ -16,8 +16,8 @@ import {
   Dialog,
   Button,
   TextInput,
-  Snackbar,
 } from 'react-native-paper';
+import Toast from 'react-native-toast-message';
 import {useNavigation} from '@react-navigation/native';
 import {DrawerNavigationProp} from '@react-navigation/drawer';
 import {DrawerParamList} from '@app-types/navigation';
@@ -77,8 +77,6 @@ export function SettingsScreen() {
   const [appNameInput, setAppNameInput] = useState(branding.appName || appConfig.defaultAppName);
   const [logoUriInput, setLogoUriInput] = useState<string | null>(branding.logoUri || null);
   const [primaryColorInput, setPrimaryColorInput] = useState(branding.primaryColor || '#6fc6e0');
-  const [snackbarVisible, setSnackbarVisible] = useState(false);
-  const [snackbarMessage, setSnackbarMessage] = useState('');
   const [currencyDialogVisible, setCurrencyDialogVisible] = useState(false);
   const [savingCurrency, setSavingCurrency] = useState(false);
 
@@ -124,8 +122,7 @@ export function SettingsScreen() {
   
   const selectCurrency = async (currency: typeof CURRENCIES[number]['code']) => {
     if (!isPrimaryAdmin) {
-      setSnackbarMessage("Seul l'administrateur principal peut modifier la devise.");
-      setSnackbarVisible(true);
+      Toast.show({type: 'error', text1: "Seul l'administrateur principal peut modifier la devise."});
       return;
     }
     setSavingCurrency(true);
@@ -133,11 +130,9 @@ export function SettingsScreen() {
       await apiClient.patch(ENDPOINTS.companySettings, {currency});
       setBranding({currency});
       setCurrencyDialogVisible(false);
-      setSnackbarMessage('Devise de l’entreprise mise à jour.');
-      setSnackbarVisible(true);
+      Toast.show({type: 'success', text1: 'Devise de l’entreprise mise à jour.'});
     } catch {
-      setSnackbarMessage('La devise n’a pas pu être enregistrée.');
-      setSnackbarVisible(true);
+      Toast.show({type: 'error', text1: 'La devise n’a pas pu être enregistrée.'});
     } finally { 
       setSavingCurrency(false); 
     }
@@ -161,8 +156,7 @@ export function SettingsScreen() {
         if (file) {
           // Vérification de taille : max 50 Ko avant compression
           if (file.size > 51200) {
-            setSnackbarMessage('Le logo est trop volumineux. Veuillez sélectionner une image de moins de 50 Ko.');
-            setSnackbarVisible(true);
+            Toast.show({type: 'error', text1: 'Le logo est trop volumineux. Veuillez sélectionner une image de moins de 50 Ko.'});
             return;
           }
           const reader = new FileReader();
@@ -199,13 +193,11 @@ export function SettingsScreen() {
 
   const handleSaveCompanyConfig = async () => {
     if (!companyNameInput.trim()) {
-      setSnackbarMessage('Le nom de la société est requis.');
-      setSnackbarVisible(true);
+      Toast.show({type: 'error', text1: 'Le nom de la société est requis.'});
       return;
     }
     if (!appNameInput.trim()) {
-      setSnackbarMessage("Le nom de l’application est requis.");
-      setSnackbarVisible(true);
+      Toast.show({type: 'error', text1: "Le nom de l’application est requis."});
       return;
     }
     try {
@@ -215,8 +207,7 @@ export function SettingsScreen() {
         primary_color: primaryColorInput,
       });
     } catch (e) {
-      setSnackbarMessage(extractErrorMessage(e, 'Les informations entreprise ne peuvent pas être enregistrées.'));
-      setSnackbarVisible(true);
+      Toast.show({type: 'error', text1: extractErrorMessage(e, 'Les informations entreprise ne peuvent pas être enregistrées.')});
       return;
     }
     setBranding({
@@ -226,8 +217,7 @@ export function SettingsScreen() {
       primaryColor: primaryColorInput,
     });
     setCompanyDialogVisible(false);
-    setSnackbarMessage('Informations entreprise enregistrées avec succès.');
-    setSnackbarVisible(true);
+    Toast.show({type: 'success', text1: 'Informations entreprise enregistrées avec succès.'});
   };
 
   const handleToggle2FA = async (enable: boolean) => {
@@ -235,11 +225,9 @@ export function SettingsScreen() {
     try {
       await apiClient.patch(ENDPOINTS.security2FAToggle, {enable});
       await refreshProfile();
-      setSnackbarMessage(enable ? 'Authentification 2FA activée.' : 'Authentification 2FA désactivée.');
-      setSnackbarVisible(true);
+      Toast.show({type: 'success', text1: enable ? 'Authentification 2FA activée.' : 'Authentification 2FA désactivée.'});
     } catch (e) {
-      setSnackbarMessage(extractErrorMessage(e, 'Impossible de modifier le 2FA.'));
-      setSnackbarVisible(true);
+      Toast.show({type: 'error', text1: extractErrorMessage(e, 'Impossible de modifier le 2FA.')});
     } finally {
       setToggling2FA(false);
     }
@@ -248,15 +236,13 @@ export function SettingsScreen() {
   const handlePinSuccess = () => {
     setPinModalVisible(false);
     setHasPin(true);
-    setSnackbarMessage('Code PIN enregistré avec succès.');
-    setSnackbarVisible(true);
+    Toast.show({type: 'success', text1: 'Code PIN enregistré avec succès.'});
   };
 
   const handleRemovePin = async () => {
     await secureStorage.clearPin();
     setHasPin(false);
-    setSnackbarMessage('Code PIN désactivé.');
-    setSnackbarVisible(true);
+    Toast.show({type: 'success', text1: 'Code PIN désactivé.'});
   };
 
   const handleChangePassword = async () => {
@@ -288,8 +274,7 @@ export function SettingsScreen() {
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
-      setSnackbarMessage('Mot de passe mis à jour avec succès. Un email de confirmation vous a été envoyé.');
-      setSnackbarVisible(true);
+      Toast.show({type: 'success', text1: 'Mot de passe mis à jour avec succès. Un email de confirmation vous a été envoyé.'});
     } catch (e) {
       setPasswordError(extractErrorMessage(e, 'Mot de passe actuel incorrect ou invalide.'));
     } finally {
@@ -299,8 +284,7 @@ export function SettingsScreen() {
 
   const handleDeleteCompany = async () => {
     if (!deletePassword.trim()) {
-      setSnackbarMessage('Veuillez saisir votre mot de passe administrateur.');
-      setSnackbarVisible(true);
+      Toast.show({type: 'error', text1: 'Veuillez saisir votre mot de passe administrateur.'});
       return;
     }
     setDeletingCompany(true);
@@ -311,8 +295,7 @@ export function SettingsScreen() {
       setDeleteDialogVisible(false);
       setDeletionSuccessVisible(true);
     } catch (e) {
-      setSnackbarMessage(extractErrorMessage(e, 'Échec de la suppression de l’entreprise. Mot de passe invalide.'));
-      setSnackbarVisible(true);
+      Toast.show({type: 'error', text1: extractErrorMessage(e, 'Échec de la suppression de l’entreprise. Mot de passe invalide.')});
     } finally {
       setDeletingCompany(false);
     }
@@ -1021,13 +1004,6 @@ export function SettingsScreen() {
       />
 
       <FloatingBottomNav activeTab="More" visible={chromeVisible} />
-      <Snackbar
-        visible={snackbarVisible}
-        onDismiss={() => setSnackbarVisible(false)}
-        duration={3000}
-        theme={{colors: {inverseOnSurface: '#FFFFFF'}}}>
-        {snackbarMessage}
-      </Snackbar>
     </View>
   );
 }

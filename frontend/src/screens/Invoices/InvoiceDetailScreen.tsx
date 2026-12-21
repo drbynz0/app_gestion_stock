@@ -1,5 +1,5 @@
 import React, {useCallback, useState} from 'react';
-import {Alert, Platform, ScrollView, StyleSheet, View} from 'react-native';
+import {Platform, ScrollView, StyleSheet, View} from 'react-native';
 import {Button, Icon, Surface, Text, useTheme} from 'react-native-paper';
 import {RouteProp, useFocusEffect, useNavigation, useRoute} from '@react-navigation/native';
 import {InvoicesStackParamList} from '@app-types/navigation';
@@ -13,6 +13,7 @@ import {radii, spacing} from '@theme/theme';
 import {useBrandingStore} from '@store/brandingStore';
 import {formatMoney} from '@utils/currency';
 import {appConfig} from '@config/appConfig';
+import {notifyInfo} from '@utils/notifications';
 
 type InvoiceRoute = RouteProp<InvoicesStackParamList, 'InvoiceDetail'>;
 
@@ -57,7 +58,7 @@ export function InvoiceDetailScreen() {
       const receiptWindow = window.open('', '_blank', 'noopener,noreferrer');
       if (receiptWindow) { receiptWindow.document.write(documentHtml); receiptWindow.document.close(); return; }
     }
-    Alert.alert('Reçu prêt à imprimer', 'Sur mobile, utilisez l’action d’impression du système pour enregistrer ce reçu au format PDF.');
+    notifyInfo('Reçu prêt à imprimer', 'Sur mobile, utilisez l’action d’impression du système pour enregistrer ce reçu au format PDF.');
   };
 
   return (

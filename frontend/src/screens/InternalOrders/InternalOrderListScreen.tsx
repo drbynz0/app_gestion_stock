@@ -24,6 +24,7 @@ import {haptics} from '@utils/haptics';
 import {useWatched} from '@hooks/useWatched';
 import {FloatingBottomNav} from '@components/FloatingBottomNav';
 import {useScrollVisibility} from '@hooks/useScrollVisibility';
+import {notifySuccess} from '@utils/notifications';
 import {FilterMenuButton} from '@components/FilterMenuButton';
 import {useReducedMotion} from '@hooks/useReducedMotion';
 
@@ -222,6 +223,7 @@ export function InternalOrderListScreen() {
                 onDelete={async () => {
                   try {
                     await internalOrderService.remove(item.id);
+                    notifySuccess('Commande client supprimée avec succès !');
                     load();
                   } catch {}
                 }}

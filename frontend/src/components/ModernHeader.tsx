@@ -8,6 +8,7 @@ import {useNetworkStore} from '@store/networkStore';
 import {radii, spacing} from '@theme/theme';
 import {useReducedMotion} from '@hooks/useReducedMotion';
 import {SvgIcon} from '@components/SvgIcon';
+import {AppLogo} from '@components/AppLogo';
 
 interface Props {
   onMenuPress?: () => void;
@@ -128,8 +129,9 @@ export function ModernHeader({
 
       <View style={[styles.header, {backgroundColor: theme.colors.background, borderBottomColor: theme.colors.outline}]}>
         <View style={styles.topRow}>
+          <AppLogo size={60} />
           <Text numberOfLines={1} style={[styles.appTitle, {color: theme.colors.onSurface}]}>
-            {branding.appName}
+            {branding.appName || 'SWARAFA'}
           </Text>
 
           <View style={styles.actionsRow}>

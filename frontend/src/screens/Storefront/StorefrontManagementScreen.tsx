@@ -12,6 +12,7 @@ import {useAuthStore} from '@store/authStore';
 import {storefrontService, StorefrontAnalytics, StorefrontConfig, StorefrontProduct} from '@api/services/storefrontService';
 import {extractErrorMessage} from '@api/client';
 import {spacing, radii} from '@theme/theme';
+import {notifyError, notifySuccess} from '@utils/notifications';
 
 const PERIODS: Array<7 | 30 | 90> = [7, 30, 90];
 
@@ -34,7 +35,6 @@ export function StorefrontManagementScreen() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
 
   const loadProducts = useCallback(async (page: number, query: string, append = false) => {
     setProductsLoading(true);
@@ -75,14 +75,13 @@ export function StorefrontManagementScreen() {
   const updateStore = async (payload: {enabled?: boolean; description?: string}, successMessage: string) => {
     setSaving(true);
     setError('');
-    setNotice('');
     try {
       const updated = await storefrontService.updateConfig(payload);
       setConfig(updated);
       setDescription(updated.description || '');
-      setNotice(successMessage);
+      notifySuccess(successMessage);
     } catch (requestError) {
-      setError(extractErrorMessage(requestError, 'La modification n’a pas été enregistrée.'));
+      notifyError('Enregistrement impossible', extractErrorMessage(requestError, 'La modification n’a pas été enregistrée.'));
     } finally {
       setSaving(false);
     }
@@ -91,13 +90,12 @@ export function StorefrontManagementScreen() {
   const updateProductVisibility = async (product: StorefrontProduct, visible: boolean) => {
     setProductSavingId(product.id);
     setError('');
-    setNotice('');
     try {
       const updated = await storefrontService.setProductVisibility(product.id, visible);
       setProducts(current => current.map(item => item.id === updated.id ? updated : item));
-      setNotice(visible ? 'Produit publié sur le site client.' : 'Produit retiré du site client.');
+      notifySuccess(visible ? 'Produit publié sur le site client.' : 'Produit retiré du site client.');
     } catch (requestError) {
-      setError(extractErrorMessage(requestError, 'La visibilité du produit n’a pas pu être mise à jour.'));
+      notifyError('Modification impossible', extractErrorMessage(requestError, 'La visibilité du produit n’a pas pu être mise à jour.'));
     } finally {
       setProductSavingId(null);
     }
@@ -105,13 +103,13 @@ export function StorefrontManagementScreen() {
 
   const openStore = async () => {
     if (!config?.public_url) {
-      setError('Configurez STOREFRONT_PUBLIC_URL sur le serveur pour obtenir le lien public de la boutique.');
+      notifyError('Lien public indisponible', 'Configurez STOREFRONT_PUBLIC_URL sur le serveur pour obtenir le lien public de la boutique.');
       return;
     }
     try {
       await Linking.openURL(config.public_url);
     } catch {
-      setError('Impossible d’ouvrir le site client sur cet appareil.');
+      notifyError('Ouverture impossible', 'Impossible d’ouvrir le site client sur cet appareil.');
     }
   };
 
@@ -141,7 +139,6 @@ export function StorefrontManagementScreen() {
           </View>
 
           {error ? <Text style={[styles.feedback, {color: theme.colors.error}]}>{error}</Text> : null}
-          {notice ? <Text style={[styles.feedback, {color: theme.colors.primary}]}>{notice}</Text> : null}
 
           <View style={[styles.publishCard, {backgroundColor: theme.colors.surface, borderColor: theme.colors.outline}]}>
             <View style={styles.publishTop}>

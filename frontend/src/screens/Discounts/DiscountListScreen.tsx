@@ -1,5 +1,6 @@
 import React, {useCallback, useEffect, useState} from 'react';
-import {Alert, View, StyleSheet, FlatList, Pressable, RefreshControl} from 'react-native';
+import {notifySuccess} from '@utils/notifications';
+import {View, StyleSheet, FlatList, Pressable, RefreshControl} from 'react-native';
 import {Text, FAB, Surface, useTheme, Icon} from 'react-native-paper';
 import {RouteProp, useFocusEffect, useNavigation, useRoute} from '@react-navigation/native';
 import {NativeStackNavigationProp} from '@react-navigation/native-stack';
@@ -52,20 +53,6 @@ export function DiscountListScreen() {
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
-  const confirmDelete = (discount: Discount) => {
-    Alert.alert('Supprimer cette promotion ?', 'La campagne tarifaire sera supprimée.', [
-      {text: 'Annuler', style: 'cancel'},
-      {text: 'Supprimer', style: 'destructive', onPress: async () => {
-        setDeletingId(discount.id);
-        try {
-          await discountService.remove(discount.id);
-          setDiscounts(current => current.filter(item => item.id !== discount.id));
-        } finally {
-          setDeletingId(null);
-        }
-      }},
-    ]);
-  };
 
   const handleTabPress = (tab: TabKey) => {
     const routeMap: Partial<Record<TabKey, keyof DrawerParamList>> = {
@@ -160,6 +147,7 @@ export function DiscountListScreen() {
                   setDeleteError(null);
                   setPromotionToDelete(item);
                 }}
+                confirmBeforeDelete={false}
                 deleteTitle="Supprimer la promotion"
                 deleteMessage={`Voulez-vous supprimer la promotion "${item.title}" ?`}>
                 <GmailListItem

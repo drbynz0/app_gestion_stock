@@ -33,6 +33,7 @@ import {spacing, radii} from '@theme/theme';
 import {format} from 'date-fns';
 import {fr} from 'date-fns/locale';
 import {useScrollVisibility} from '@hooks/useScrollVisibility';
+import {notifySuccess} from '@utils/notifications';
 import {FilterMenuButton} from '@components/FilterMenuButton';
 
 type Nav = DrawerNavigationProp<DrawerParamList, 'StockReturns'>;
@@ -122,6 +123,7 @@ export function StockReturnsScreen() {
         reason: reason.trim(),
       });
       setModalOpen(false);
+      notifySuccess('Retour de stock enregistré avec succès !');
       setQuantity('1');
       setReference('');
       setReason('');

@@ -7,6 +7,7 @@ import {SellersStackParamList} from '@app-types/navigation';
 import {UserType} from '@app-types/models';
 import {sellerService} from '@api/services/sellerService';
 import {extractErrorMessage} from '@api/client';
+import {notifySuccess} from '@utils/notifications';
 import {ModernHeader} from '@components/ModernHeader';
 import {LoadingScreen} from '@components/LoadingScreen';
 import {CountryPhoneInput} from '@components/CountryPhoneInput';
@@ -95,6 +96,7 @@ export function SellerFormScreen() {
       } else {
         await sellerService.create(payload);
       }
+      notifySuccess(editing ? 'Vendeur modifié avec succès !' : 'Vendeur créé avec succès !');
       navigation.goBack();
     } catch (e) {
       setError(extractErrorMessage(e, 'Enregistrement impossible.'));

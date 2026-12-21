@@ -27,6 +27,7 @@ import {BarcodeScannerModal} from '@components/BarcodeScannerModal';
 import {ProductVariantsEditor} from '@components/ProductVariantsEditor';
 import {ProductVariantOption} from '@app-types/models';
 import {getCurrencyUnit} from '@utils/currency';
+import {notifySuccess} from '@utils/notifications';
 
 type Nav = NativeStackNavigationProp<ProductsStackParamList, 'ProductForm'>;
 type Rt = RouteProp<ProductsStackParamList, 'ProductForm'>;
@@ -274,6 +275,7 @@ export function ProductFormScreen() {
         await productService.create(payload);
       }
 
+      notifySuccess(isEdit ? 'Produit modifié avec succès !' : 'Produit enregistré avec succès !');
       navigation.goBack();
     } catch (err) {
       setServerError(extractErrorMessage(err, "Impossible d'enregistrer le produit."));

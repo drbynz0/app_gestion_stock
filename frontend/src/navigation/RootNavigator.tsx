@@ -73,6 +73,7 @@ export function RootNavigator() {
         id={undefined}
         screenOptions={{
           headerShown: false,
+          animation: 'none',
           contentStyle: {flex: 1, backgroundColor: paperTheme.colors.background},
         }}>
         {!isAuthenticated ? (

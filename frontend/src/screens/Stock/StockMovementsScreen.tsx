@@ -9,7 +9,6 @@ import {
   ScrollView,
   KeyboardAvoidingView,
   Share,
-  Alert,
 } from 'react-native';
 import {
   Text,
@@ -48,6 +47,7 @@ import {
   StockLocation,
 } from '@app-types/models';
 import {extractErrorMessage} from '@api/client';
+import {notifyError, notifySuccess} from '@utils/notifications';
 import {spacing, radii, shadows, useDynamicColors} from '@theme/theme';
 import {FilterMenuButton} from '@components/FilterMenuButton';
 
@@ -185,6 +185,7 @@ export function StockMovementsScreen() {
         reference: reference.trim(),
       });
       haptics.notificationSuccess();
+      notifySuccess('Mouvement de stock enregistré avec succès !');
       setModalVisible(false);
       load();
     } catch (err) {
@@ -245,7 +246,7 @@ export function StockMovementsScreen() {
         });
       }
     } catch (err) {
-      Alert.alert('Export impossible', extractErrorMessage(err));
+      notifyError('Export impossible', extractErrorMessage(err));
     }
   };
 

@@ -23,6 +23,7 @@ import {haptics} from '@utils/haptics';
 import {useWatched} from '@hooks/useWatched';
 import {FloatingBottomNav} from '@components/FloatingBottomNav';
 import {useScrollVisibility} from '@hooks/useScrollVisibility';
+import {notifySuccess} from '@utils/notifications';
 
 type Nav = CompositeNavigationProp<
   NativeStackNavigationProp<ExternalOrdersStackParamList, 'ExternalOrderList'>,
@@ -124,6 +125,7 @@ export function ExternalOrderListScreen() {
                 onDelete={async () => {
                   try {
                     await externalOrderService.remove(item.id);
+                    notifySuccess('Commande fournisseur supprimée avec succès !');
                     load();
                   } catch {}
                 }}

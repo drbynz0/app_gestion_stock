@@ -25,6 +25,7 @@ import {discountService} from '@api/services/discountService';
 import {productService} from '@api/services/productService';
 import {Product} from '@app-types/models';
 import {extractErrorMessage} from '@api/client';
+import {notifySuccess} from '@utils/notifications';
 import {spacing, radii, shadows, useDynamicColors} from '@theme/theme';
 import {formatMoney, getCurrencyUnit} from '@utils/currency';
 
@@ -130,6 +131,7 @@ export function DiscountFormScreen() {
       } else {
         await discountService.create(payload);
       }
+      notifySuccess(isEdit ? 'Promotion modifiée avec succès !' : 'Promotion créée avec succès !');
       navigation.goBack();
     } catch (err) {
       setError(extractErrorMessage(err));

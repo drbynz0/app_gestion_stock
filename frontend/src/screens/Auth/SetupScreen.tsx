@@ -1,9 +1,10 @@
 import React, {useState} from 'react';
 import {View, StyleSheet, ScrollView, KeyboardAvoidingView, Platform} from 'react-native';
-import {Text, TextInput, Button, HelperText, Surface, Icon, useTheme} from 'react-native-paper';
+import {Text, TextInput, Button, HelperText, Surface, useTheme} from 'react-native-paper';
 import {useBrandingStore} from '@store/brandingStore';
 import {appConfig} from '@config/appConfig';
 import {spacing} from '@theme/theme';
+import {AppLogo} from '@components/AppLogo';
 
 /**
  * Écran affiché une seule fois, au tout premier lancement de l'app sur un
@@ -19,7 +20,6 @@ export function SetupScreen() {
   const setBranding = useBrandingStore(s => s.setBranding);
   const markConfigured = useBrandingStore(s => s.markConfigured);
   const theme = useTheme();
-
   const [companyName, setCompanyName] = useState('');
   const [error, setError] = useState<string | null>(null);
 
@@ -41,8 +41,8 @@ export function SetupScreen() {
   return (
     <KeyboardAvoidingView style={{flex: 1}} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={styles.container}>
-        <View style={[styles.brandMark, {backgroundColor: theme.colors.primary}]}>
-          <Icon source="warehouse" size={34} color="#FFFFFF" />
+        <View style={styles.logoWrapper}>
+          <AppLogo size={72} />
         </View>
         <Surface style={[styles.card, {backgroundColor: theme.colors.surface}]} elevation={0}>
           <Text variant="labelLarge" style={[styles.eyebrow, {color: theme.colors.primary}]}>PREMIÈRE CONFIGURATION</Text>
@@ -74,7 +74,7 @@ export function SetupScreen() {
 
 const styles = StyleSheet.create({
   container: {flexGrow: 1, justifyContent: 'center', padding: spacing.lg},
-  brandMark: {width: 72, height: 72, borderRadius: 20, alignItems: 'center', justifyContent: 'center', alignSelf: 'center', marginBottom: spacing.md},
+  logoWrapper: {alignSelf: 'center', marginBottom: spacing.md},
   card: {padding: spacing.lg, borderRadius: 16},
   eyebrow: {fontWeight: '700', letterSpacing: 1, marginBottom: spacing.sm},
   title: {fontWeight: '700', marginBottom: spacing.xs},

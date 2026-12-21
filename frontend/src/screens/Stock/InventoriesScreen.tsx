@@ -30,6 +30,7 @@ import {extractErrorMessage} from '@api/client';
 import {spacing, radii, shadows, useDynamicColors} from '@theme/theme';
 import {useWatched} from '@hooks/useWatched';
 import {useScrollVisibility} from '@hooks/useScrollVisibility';
+import {notifySuccess} from '@utils/notifications';
 
 type Nav = DrawerNavigationProp<DrawerParamList, 'Inventories'>;
 
@@ -111,6 +112,7 @@ export function InventoriesScreen() {
         is_blind: isBlind,
       });
       setDialogVisible(false);
+      notifySuccess('Inventaire créé avec succès !');
       load();
       setActiveSession(created);
     } catch (err) {

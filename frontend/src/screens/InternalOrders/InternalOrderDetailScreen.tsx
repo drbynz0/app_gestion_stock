@@ -1,5 +1,5 @@
 import React, {useCallback, useState} from 'react';
-import {View, StyleSheet, ScrollView, Pressable, Platform, Alert, Linking} from 'react-native';
+import {View, StyleSheet, ScrollView, Pressable, Platform, Linking} from 'react-native';
 import {Text, Button, Dialog, Portal, Icon, useTheme} from 'react-native-paper';
 import {useFocusEffect, useNavigation, useRoute, RouteProp, CompositeNavigationProp} from '@react-navigation/native';
 import {NativeStackNavigationProp} from '@react-navigation/native-stack';

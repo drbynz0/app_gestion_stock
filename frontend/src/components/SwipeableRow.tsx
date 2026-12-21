@@ -1,15 +1,15 @@
-import React, {useRef} from 'react';
+import React, {useRef, useState} from 'react';
 import {
   View,
   StyleSheet,
   Animated,
   PanResponder,
   Pressable,
-  Alert,
 } from 'react-native';
 import {Icon, Text} from 'react-native-paper';
 import {radii, spacing} from '@theme/theme';
 import {haptics} from '@utils/haptics';
+import {ConfirmDeleteDialog} from '@components/ConfirmDeleteDialog';
 
 interface SwipeableRowProps {
   children: React.ReactNode;
@@ -22,6 +22,7 @@ interface SwipeableRowProps {
   disabled?: boolean;
   isFirst?: boolean;
   isLast?: boolean;
+  confirmBeforeDelete?: boolean;
 }
 
 export function SwipeableRow({
@@ -35,8 +36,10 @@ export function SwipeableRow({
   disabled = false,
   isFirst = false,
   isLast = false,
+  confirmBeforeDelete = true,
 }: SwipeableRowProps) {
   const panX = useRef(new Animated.Value(0)).current;
+  const [confirmVisible, setConfirmVisible] = useState(false);
   const ACTION_WIDTH = 80;
 
   const resetPosition = () => {
@@ -84,17 +87,9 @@ export function SwipeableRow({
 
   const handleDeletePress = () => {
     haptics.notificationWarning();
-    Alert.alert(deleteTitle, deleteMessage, [
-      {text: 'Annuler', style: 'cancel', onPress: resetPosition},
-      {
-        text: 'Supprimer',
-        style: 'destructive',
-        onPress: () => {
-          resetPosition();
-          onDelete?.();
-        },
-      },
-    ]);
+    resetPosition();
+    if (confirmBeforeDelete) setConfirmVisible(true);
+    else onDelete?.();
   };
 
   const handleEditPress = () => {
@@ -149,6 +144,16 @@ export function SwipeableRow({
         ]}>
         {children}
       </Animated.View>
+      <ConfirmDeleteDialog
+        visible={confirmVisible}
+        title={deleteTitle}
+        description={deleteMessage}
+        onCancel={() => setConfirmVisible(false)}
+        onConfirm={() => {
+          setConfirmVisible(false);
+          onDelete?.();
+        }}
+      />
     </View>
   );
 }

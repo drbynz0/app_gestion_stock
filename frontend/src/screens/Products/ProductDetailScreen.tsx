@@ -5,10 +5,9 @@ import {
   ScrollView,
   Image,
   Pressable,
-  Alert,
   useWindowDimensions,
 } from 'react-native';
-import {Text, Button, Dialog, Portal, Icon, useTheme} from 'react-native-paper';
+import {Text, Icon, useTheme} from 'react-native-paper';
 import {useFocusEffect, useNavigation, useRoute, RouteProp} from '@react-navigation/native';
 import {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {ProductsStackParamList} from '@app-types/navigation';
@@ -21,6 +20,8 @@ import {Product} from '@app-types/models';
 import {spacing, radii, shadows, useDynamicColors} from '@theme/theme';
 import {formatMoney} from '@utils/currency';
 import {haptics} from '@utils/haptics';
+import {notifySuccess, notifyError} from '@utils/notifications';
+import {ConfirmDeleteDialog} from '@components/ConfirmDeleteDialog';
 
 type Nav = NativeStackNavigationProp<ProductsStackParamList, 'ProductDetail'>;
 type Rt = RouteProp<ProductsStackParamList, 'ProductDetail'>;
@@ -72,9 +73,10 @@ export function ProductDetailScreen() {
     try {
       await productService.remove(params.productId);
       setConfirmDelete(false);
+      notifySuccess('Produit supprimé avec succès !');
       navigation.goBack();
     } catch {
-      Alert.alert('Erreur', 'Impossible de supprimer ce produit.');
+      notifyError('Suppression impossible', 'Impossible de supprimer ce produit.');
     } finally {
       setDeleting(false);
     }
@@ -490,28 +492,14 @@ export function ProductDetailScreen() {
         </PermissionGate>
       </ScrollView>
 
-      {/* Confirmation Dialog */}
-      <Portal>
-        <Dialog
-          visible={confirmDelete}
-          onDismiss={() => setConfirmDelete(false)}
-          style={[styles.dialog, {backgroundColor: theme.colors.surface, borderColor: theme.colors.outline}]}>
-          <Dialog.Title style={styles.dialogTitle}>Supprimer le produit ?</Dialog.Title>
-          <Dialog.Content>
-            <Text style={styles.dialogText}>
-              Cette suppression retirera définitivement « {product.name} » de votre catalogue et de vos inventaires.
-            </Text>
-          </Dialog.Content>
-          <Dialog.Actions>
-            <Button textColor={theme.colors.onSurfaceVariant} onPress={() => setConfirmDelete(false)}>
-              Annuler
-            </Button>
-            <Button textColor="#FF4757" onPress={handleDelete} loading={deleting}>
-              Supprimer
-            </Button>
-          </Dialog.Actions>
-        </Dialog>
-      </Portal>
+      <ConfirmDeleteDialog
+        visible={confirmDelete}
+        title="Supprimer le produit ?"
+        description={`Cette suppression retirera définitivement « ${product.name} » de votre catalogue et de vos inventaires.`}
+        loading={deleting}
+        onCancel={() => setConfirmDelete(false)}
+        onConfirm={handleDelete}
+      />
     </View>
   );
 }
@@ -931,18 +919,5 @@ const styles = StyleSheet.create({
     color: '#FF4757',
     fontWeight: '700',
     fontSize: 13,
-  },
-  dialog: {
-    backgroundColor: '#111722',
-    borderRadius: radii.xl,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.1)',
-  },
-  dialogTitle: {
-    color: '#FFFFFF',
-    fontWeight: '800',
-  },
-  dialogText: {
-    color: 'rgba(255, 255, 255, 0.7)',
   },
 });

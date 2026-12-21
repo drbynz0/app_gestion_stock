@@ -1,5 +1,7 @@
 import React, {useCallback, useEffect, useState} from 'react';
-import {Alert, View, StyleSheet, FlatList, Pressable, RefreshControl, Linking} from 'react-native';
+import {notifySuccess} from '@utils/notifications';
+import {ConfirmDeleteDialog} from '@components/ConfirmDeleteDialog';
+import {View, StyleSheet, FlatList, Pressable, RefreshControl, Linking} from 'react-native';
 import {Text, Icon, useTheme, Surface} from 'react-native-paper';
 import {RouteProp, useFocusEffect, useNavigation, useRoute} from '@react-navigation/native';
 import {NativeStackNavigationProp} from '@react-navigation/native-stack';
@@ -37,6 +39,8 @@ export function SupplierListScreen() {
   const [query, setQuery] = useState(route.params?.searchQuery || '');
   useEffect(() => { if (route.params?.searchQuery) setQuery(route.params.searchQuery); }, [route.params?.searchQuery]);
   const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [supplierToDelete, setSupplierToDelete] = useState<Supplier | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -51,24 +55,24 @@ export function SupplierListScreen() {
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
   const confirmDelete = (supplier: Supplier) => {
-    Alert.alert(
-      'Supprimer ce fournisseur ?',
-      `Le fournisseur « ${supplier.name_ent} » sera supprimé. Vérifiez qu'il n'est plus lié à une commande.`,
-      [
-        {text: 'Annuler', style: 'cancel'},
-        {text: 'Supprimer', style: 'destructive', onPress: async () => {
-          setDeletingId(supplier.id);
-          try {
-            await supplierService.remove(supplier.id);
-            setSuppliers(current => current.filter(item => item.id !== supplier.id));
-          } catch {
-            Alert.alert('Suppression impossible', "Ce fournisseur est peut-Ãªtre encore liÃ© Ã  une commande. Retirez d'abord les rÃ©fÃ©rences associÃ©es.");
-          } finally {
-            setDeletingId(null);
-          }
-        }},
-      ],
-    );
+    setDeleteError(null);
+    setSupplierToDelete(supplier);
+  };
+
+  const deleteSupplier = async () => {
+    if (!supplierToDelete) return;
+    setDeletingId(supplierToDelete.id);
+    setDeleteError(null);
+    try {
+      await supplierService.remove(supplierToDelete.id);
+      setSuppliers(current => current.filter(item => item.id !== supplierToDelete.id));
+      setSupplierToDelete(null);
+      notifySuccess('Fournisseur supprimé avec succès !');
+    } catch {
+      setDeleteError('Ce fournisseur est peut-être encore lié à une commande. Vérifiez les références puis réessayez.');
+    } finally {
+      setDeletingId(null);
+    }
   };
 
   const filtered = suppliers.filter(
@@ -150,6 +154,7 @@ export function SupplierListScreen() {
               isLast={index === filtered.length - 1}
               onEdit={() => navigation.navigate('SupplierForm', {supplierId: item.id})}
               onDelete={() => confirmDelete(item)}
+              confirmBeforeDelete={false}
               deleteTitle="Supprimer ce fournisseur ?"
               deleteMessage={`Voulez-vous supprimer le fournisseur "${item.name_ent}" ?`}>
               <GmailListItem
@@ -197,6 +202,7 @@ export function SupplierListScreen() {
         onPress={() => navigation.navigate('SupplierForm', {})}
       />
       <FloatingBottomNav activeTab="More" visible={chromeVisible} />
+      <ConfirmDeleteDialog visible={!!supplierToDelete} title="Supprimer ce fournisseur ?" description="Vérifiez que ce fournisseur n’est plus lié à une commande." loading={deletingId !== null} error={deleteError} onCancel={() => { if (!deletingId) setSupplierToDelete(null); }} onConfirm={deleteSupplier} />
     </View>
   );
 }

@@ -26,6 +26,7 @@ import {supplierService} from '@api/services/supplierService';
 import {productService} from '@api/services/productService';
 import {Supplier, Product, OrderItem, PaymentMethod} from '@app-types/models';
 import {extractErrorMessage} from '@api/client';
+import {notifySuccess} from '@utils/notifications';
 import {generateOrderNumber} from '@utils/orderNumber';
 import {spacing, radii, shadows} from '@theme/theme';
 import {formatMoney, getCurrencyUnit} from '@utils/currency';
@@ -167,6 +168,7 @@ export function ExternalOrderFormScreen() {
         };
         await externalOrderService.create(payload);
       }
+      notifySuccess(isEdit ? 'Commande fournisseur modifiée avec succès !' : 'Commande fournisseur créée avec succès !');
       navigation.goBack();
     } catch (err) {
       setError(extractErrorMessage(err));

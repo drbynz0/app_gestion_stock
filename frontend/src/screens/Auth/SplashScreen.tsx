@@ -1,8 +1,9 @@
 import React, {useEffect, useRef} from 'react';
-import {View, StyleSheet, Animated, Image} from 'react-native';
-import {Text, Icon} from 'react-native-paper';
+import {View, StyleSheet, Animated} from 'react-native';
+import {Text} from 'react-native-paper';
 import {useBrandingStore} from '@store/brandingStore';
 import {radii, shadows, spacing} from '@theme/theme';
+import {AppLogo} from '@components/AppLogo';
 
 interface SplashScreenProps {
   label?: string;
@@ -48,15 +49,7 @@ export function SplashScreen({label = 'Initialisation sécurisée...'}: SplashSc
         <Animated.View style={[styles.logoWrapper, {transform: [{scale: pulseAnim}]}]}>
           <View style={styles.logoCircleOuter}>
             <View style={styles.logoCircleInner}>
-              {branding.logoUri ? (
-                <Image
-                  source={{uri: branding.logoUri}}
-                  style={styles.logoImg}
-                  resizeMode="contain"
-                />
-              ) : (
-                <Icon source="package-variant-closed" size={48} color="#6fc6e0" />
-              )}
+              <AppLogo size={72} />
             </View>
           </View>
         </Animated.View>
@@ -124,10 +117,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
-  },
-  logoImg: {
-    width: 64,
-    height: 64,
   },
   brandTitle: {
     color: '#FFFFFF',

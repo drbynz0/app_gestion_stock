@@ -26,30 +26,8 @@ import {Icon, useTheme} from 'react-native-paper';
 import {useResponsive} from '../styles/responsive.styles';
 import {GlobalSearchScreen} from '@screens/Search/GlobalSearchScreen';
 import {StorefrontManagementScreen} from '@screens/Storefront/StorefrontManagementScreen';
-import {withScreenEntrance} from '@components/ScreenEntrance';
 
 const Drawer = createDrawerNavigator<DrawerParamList>();
-const AnimatedDashboardScreen = withScreenEntrance(DashboardScreen);
-const AnimatedStatisticsScreen = withScreenEntrance(StatisticsScreen);
-const AnimatedProductsNavigator = withScreenEntrance(ProductsNavigator);
-const AnimatedStockMovementsScreen = withScreenEntrance(StockMovementsScreen);
-const AnimatedStockReturnsScreen = withScreenEntrance(StockReturnsScreen);
-const AnimatedAlertsScreen = withScreenEntrance(AlertsScreen);
-const AnimatedInventoriesScreen = withScreenEntrance(InventoriesScreen);
-const AnimatedInternalOrdersNavigator = withScreenEntrance(InternalOrdersNavigator);
-const AnimatedExternalOrdersNavigator = withScreenEntrance(ExternalOrdersNavigator);
-const AnimatedCustomersNavigator = withScreenEntrance(CustomersNavigator);
-const AnimatedSuppliersNavigator = withScreenEntrance(SuppliersNavigator);
-const AnimatedDiscountsNavigator = withScreenEntrance(DiscountsNavigator);
-const AnimatedDeliveryNotesNavigator = withScreenEntrance(DeliveryNotesNavigator);
-const AnimatedHistoricalScreen = withScreenEntrance(HistoricalScreen);
-const AnimatedWatchedScreen = withScreenEntrance(WatchedScreen);
-const AnimatedSellersNavigator = withScreenEntrance(SellersNavigator);
-const AnimatedProfileNavigator = withScreenEntrance(ProfileNavigator);
-const AnimatedSettingsScreen = withScreenEntrance(SettingsScreen);
-const AnimatedAssistantScreen = withScreenEntrance(AssistantScreen);
-const AnimatedStorefrontManagementScreen = withScreenEntrance(StorefrontManagementScreen);
-const AnimatedGlobalSearchScreen = withScreenEntrance(GlobalSearchScreen);
 
 /**
  * Menu principal professionnel.
@@ -78,7 +56,7 @@ export function MainNavigator() {
       }}>
       <Drawer.Screen
         name="Dashboard"
-        component={AnimatedDashboardScreen}
+        component={DashboardScreen}
         options={{
           title: 'Tableau de bord',
           drawerItemStyle: {display: 'none'},
@@ -87,7 +65,7 @@ export function MainNavigator() {
       />
       <Drawer.Screen
         name="Statistics"
-        component={AnimatedStatisticsScreen}
+        component={StatisticsScreen}
         options={{
           title: 'Statistiques',
           drawerIcon: ({color, size}) => <Icon source="chart-line" color={color} size={size} />,
@@ -95,7 +73,7 @@ export function MainNavigator() {
       />
       <Drawer.Screen
         name="Products"
-        component={AnimatedProductsNavigator}
+        component={ProductsNavigator}
         options={{
           title: 'Produits & Catalogue',
           drawerItemStyle: {display: 'none'},
@@ -104,7 +82,7 @@ export function MainNavigator() {
       />
       <Drawer.Screen
         name="StockMovements"
-        component={AnimatedStockMovementsScreen}
+        component={StockMovementsScreen}
         options={{
           title: 'Mouvements de stock',
           drawerItemStyle: {display: 'none'},
@@ -113,7 +91,7 @@ export function MainNavigator() {
       />
       <Drawer.Screen
         name="StockReturns"
-        component={AnimatedStockReturnsScreen}
+        component={StockReturnsScreen}
         options={{
           title: 'Retours & Quarantaine',
           drawerIcon: ({color, size}) => <Icon source="keyboard-return" color={color} size={size} />,
@@ -121,7 +99,7 @@ export function MainNavigator() {
       />
       <Drawer.Screen
         name="Alerts"
-        component={AnimatedAlertsScreen}
+        component={AlertsScreen}
         options={{
           title: "Centre d'alertes",
           drawerIcon: ({color, size}) => <Icon source="bell-alert-outline" color={color} size={size} />,
@@ -129,7 +107,7 @@ export function MainNavigator() {
       />
       <Drawer.Screen
         name="Inventories"
-        component={AnimatedInventoriesScreen}
+        component={InventoriesScreen}
         options={{
           title: 'Inventaires physiques',
           drawerItemStyle: {display: 'none'},
@@ -138,7 +116,7 @@ export function MainNavigator() {
       />
       <Drawer.Screen
         name="InternalOrders"
-        component={AnimatedInternalOrdersNavigator}
+        component={InternalOrdersNavigator}
         options={{
           title: 'Commandes clients',
           drawerIcon: ({color, size}) => <Icon source="cart-outline" color={color} size={size} />,
@@ -148,7 +126,7 @@ export function MainNavigator() {
       {(isAdmin || can('add_order')) && (
         <Drawer.Screen
           name="ExternalOrders"
-          component={AnimatedExternalOrdersNavigator}
+          component={ExternalOrdersNavigator}
           options={{
             title: 'Commandes fournisseurs',
             drawerIcon: ({color, size}) => <Icon source="truck-delivery-outline" color={color} size={size} />,
@@ -157,7 +135,7 @@ export function MainNavigator() {
       )}
       <Drawer.Screen
         name="Customers"
-        component={AnimatedCustomersNavigator}
+        component={CustomersNavigator}
         options={{
           title: 'Clients',
           drawerIcon: ({color, size}) => <Icon source="account-group-outline" color={color} size={size} />,
@@ -166,7 +144,7 @@ export function MainNavigator() {
       {(isAdmin || can('add_supplier')) && (
         <Drawer.Screen
           name="Suppliers"
-          component={AnimatedSuppliersNavigator}
+          component={SuppliersNavigator}
           options={{
             title: 'Fournisseurs',
             drawerIcon: ({color, size}) => <Icon source="handshake-outline" color={color} size={size} />,
@@ -175,7 +153,7 @@ export function MainNavigator() {
       )}
       <Drawer.Screen
         name="Discounts"
-        component={AnimatedDiscountsNavigator}
+        component={DiscountsNavigator}
         options={{
           title: 'Promotions',
           drawerIcon: ({color, size}) => <Icon source="tag-outline" color={color} size={size} />,
@@ -183,7 +161,7 @@ export function MainNavigator() {
       />
       <Drawer.Screen
         name="DeliveryNotes"
-        component={AnimatedDeliveryNotesNavigator}
+        component={DeliveryNotesNavigator}
         options={{
           title: 'Bons de livraison',
           drawerIcon: ({color, size}) => <Icon source="file-document-outline" color={color} size={size} />,
@@ -192,7 +170,7 @@ export function MainNavigator() {
       {canViewHistorical && (
         <Drawer.Screen
           name="Historical"
-          component={AnimatedHistoricalScreen}
+          component={HistoricalScreen}
           options={{
             title: 'Historique',
             drawerIcon: ({color, size}) => <Icon source="history" color={color} size={size} />,
@@ -201,7 +179,7 @@ export function MainNavigator() {
       )}
       <Drawer.Screen
         name="Watched"
-        component={AnimatedWatchedScreen}
+        component={WatchedScreen}
         options={{
           title: 'Éléments suivis',
           drawerIcon: ({color, size}) => <Icon source="star-outline" color={color} size={size} />,
@@ -210,7 +188,7 @@ export function MainNavigator() {
       {canManageSellers && (
         <Drawer.Screen
           name="Sellers"
-          component={AnimatedSellersNavigator}
+          component={SellersNavigator}
           options={{
             title: 'Équipe & permissions',
             drawerIcon: ({color, size}) => <Icon source="badge-account-outline" color={color} size={size} />,
@@ -219,7 +197,7 @@ export function MainNavigator() {
       )}
       <Drawer.Screen
         name="Profile"
-        component={AnimatedProfileNavigator}
+        component={ProfileNavigator}
         options={{
           title: 'Mon profil',
           drawerIcon: ({color, size}) => <Icon source="account-circle-outline" color={color} size={size} />,
@@ -227,7 +205,7 @@ export function MainNavigator() {
       />
       <Drawer.Screen
         name="Settings"
-        component={AnimatedSettingsScreen}
+        component={SettingsScreen}
         options={{
           title: 'Paramètres',
           drawerIcon: ({color, size}) => <Icon source="cog-outline" color={color} size={size} />,
@@ -235,15 +213,15 @@ export function MainNavigator() {
       />
       <Drawer.Screen
         name="Assistant"
-        component={AnimatedAssistantScreen}
+        component={AssistantScreen}
         options={{title: 'Assistant IA', drawerItemStyle: {display: 'none'}}}
       />
       <Drawer.Screen
         name="Storefront"
-        component={AnimatedStorefrontManagementScreen}
+        component={StorefrontManagementScreen}
         options={{title: 'Ma boutique', drawerItemStyle: {display: 'none'}}}
       />
-      <Drawer.Screen name="GlobalSearch" component={AnimatedGlobalSearchScreen} options={{title: 'Recherche', drawerItemStyle: {display: 'none'}}} />
+      <Drawer.Screen name="GlobalSearch" component={GlobalSearchScreen} options={{title: 'Recherche', drawerItemStyle: {display: 'none'}}} />
     </Drawer.Navigator>
   );
 }

@@ -17,6 +17,7 @@ import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {AuthStackParamList} from '@app-types/navigation';
 import {radii, spacing} from '@theme/theme';
 import {useBrandingStore} from '@store/brandingStore';
+import {AppLogo} from '@components/AppLogo';
 
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
@@ -252,11 +253,7 @@ export function AppOverviewScreen() {
         <Animated.View style={[styles.page, {opacity: fadeIn}]}>
           {/* ---------- En-tête de marque ---------- */}
           <View style={styles.brandHeader}>
-            <View style={[styles.brandMark, {backgroundColor: theme.colors.primary}]}>
-              <Text style={[styles.brandMarkText, {color: theme.colors.onPrimary}]}>
-                {appName.charAt(0).toUpperCase()}
-              </Text>
-            </View>
+            <AppLogo size={44} />
             <View style={{flex: 1}}>
               <Text style={[styles.brandName, {color: theme.colors.onSurface}]}>
                 {appName}
@@ -549,17 +546,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.md,
     marginBottom: spacing.xl,
-  },
-  brandMark: {
-    width: 44,
-    height: 44,
-    borderRadius: radii.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  brandMarkText: {
-    fontSize: 20,
-    fontWeight: '900',
   },
   brandName: {
     fontSize: 16,

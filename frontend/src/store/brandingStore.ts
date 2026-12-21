@@ -30,6 +30,7 @@ export const useBrandingStore = create<BrandingState>()(
         set(state => ({
           branding: {
             ...state.branding,
+            appName: DEFAULT_BRANDING.appName,
             companyName: '',
             logoUri: null,
             primaryColor: DEFAULT_BRANDING.primaryColor,

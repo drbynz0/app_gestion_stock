@@ -1,5 +1,5 @@
 import React, {useCallback, useState} from 'react';
-import {Alert, ScrollView, StyleSheet, View} from 'react-native';
+import {ScrollView, StyleSheet, View} from 'react-native';
 import {Button, Icon, Surface, Switch, Text, useTheme} from 'react-native-paper';
 import {RouteProp, useFocusEffect, useNavigation, useRoute} from '@react-navigation/native';
 import {NativeStackNavigationProp} from '@react-navigation/native-stack';
@@ -11,6 +11,7 @@ import {ConfirmDeleteDialog} from '@components/ConfirmDeleteDialog';
 import {LoadingScreen} from '@components/LoadingScreen';
 import {ModernHeader} from '@components/ModernHeader';
 import {radii, spacing} from '@theme/theme';
+import {notifySuccess} from '@utils/notifications';
 
 type Route = RouteProp<SellersStackParamList, 'SellerDetail'>;
 type Nav = NativeStackNavigationProp<SellersStackParamList, 'SellerDetail'>;
@@ -61,6 +62,7 @@ export function SellerDetailScreen() {
     setSavingKey(key);
     try {
       await sellerService.updatePrivileges(member.id, {[key]: privileges[key]});
+      notifySuccess('Permission mise à jour.');
     } catch {
       await load();
     } finally {
@@ -78,6 +80,7 @@ export function SellerDetailScreen() {
     setDeleteError(null);
     try {
       await sellerService.remove(member.id);
+      notifySuccess('Collaborateur supprimé avec succès !');
       navigation.goBack();
     } catch {
       setDeleteError('Ce membre ne peut pas être supprimé pour le moment.');

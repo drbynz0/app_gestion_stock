@@ -1,5 +1,5 @@
 import React, {useCallback, useState} from 'react';
-import {View, StyleSheet, ScrollView, Pressable, Alert} from 'react-native';
+import {View, StyleSheet, ScrollView, Pressable} from 'react-native';
 import {Text, Button, Dialog, Portal, Icon, useTheme, Surface, TextInput} from 'react-native-paper';
 import {
   useFocusEffect,
@@ -17,6 +17,7 @@ import {PermissionGate} from '@components/PermissionGate';
 import {externalOrderService} from '@api/services/externalOrderService';
 import {ExternalOrder, PaymentMethod} from '@app-types/models';
 import {extractErrorMessage} from '@api/client';
+import {notifySuccess} from '@utils/notifications';
 import {FormTextInput} from '@components/FormTextInput';
 import {useForm} from 'react-hook-form';
 import {zodResolver} from '@hookform/resolvers/zod';
@@ -93,6 +94,7 @@ export function ExternalOrderDetailScreen() {
         status: newRemaining === 0 ? 'completed' : 'toPay',
       });
       setPaymentDialog(false);
+      notifySuccess('Paiement fournisseur enregistré avec succès !');
       reset({amount: ''});
       load();
     } catch (err) {
@@ -147,7 +149,7 @@ export function ExternalOrderDetailScreen() {
         items: itemsPayload,
       });
       setReceiveDialog(false);
-      Alert.alert('Réception validée', res.detail);
+      notifySuccess('Réception validée', res.detail);
       load();
     } catch (err) {
       setReceiveError(extractErrorMessage(err));

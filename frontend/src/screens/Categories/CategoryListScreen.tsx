@@ -1,5 +1,7 @@
 import React, {useCallback, useState} from 'react';
-import {Alert, View, FlatList, Pressable, RefreshControl} from 'react-native';
+import {notifySuccess} from '@utils/notifications';
+import {ConfirmDeleteDialog} from '@components/ConfirmDeleteDialog';
+import {View, FlatList, Pressable, RefreshControl} from 'react-native';
 import {Text, Icon, useTheme} from 'react-native-paper';
 import {RouteProp, useFocusEffect, useNavigation, useRoute} from '@react-navigation/native';
 import {NativeStackNavigationProp} from '@react-navigation/native-stack';
@@ -31,6 +33,8 @@ export function CategoryListScreen() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
   const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [categoryToDelete, setCategoryToDelete] = useState<Category | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const visibleCategories = route.params?.focusId
     ? categories.filter(item => item.id === route.params?.focusId)
     : route.params?.searchQuery
@@ -50,28 +54,24 @@ export function CategoryListScreen() {
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
   const confirmDelete = (category: Category) => {
-    Alert.alert(
-      'Supprimer la catégorie ?',
-      `La catégorie « ${category.name} » sera supprimée. Cette action peut être irréversible.`,
-      [
-        {text: 'Annuler', style: 'cancel'},
-        {
-          text: 'Supprimer',
-          style: 'destructive',
-          onPress: async () => {
-            setDeletingId(category.id);
-            try {
-              await categoryService.remove(category.id);
-              setCategories(current => current.filter(item => item.id !== category.id));
-            } catch {
-              Alert.alert('Suppression impossible', "Cette catégorie est peut-être encore utilisée par un ou plusieurs produits.");
-            } finally {
-              setDeletingId(null);
-            }
-          },
-        },
-      ],
-    );
+    setDeleteError(null);
+    setCategoryToDelete(category);
+  };
+
+  const deleteCategory = async () => {
+    if (!categoryToDelete) return;
+    setDeletingId(categoryToDelete.id);
+    setDeleteError(null);
+    try {
+      await categoryService.remove(categoryToDelete.id);
+      setCategories(current => current.filter(item => item.id !== categoryToDelete.id));
+      setCategoryToDelete(null);
+      notifySuccess('Catégorie supprimée avec succès !');
+    } catch {
+      setDeleteError('Cette catégorie est peut-être encore utilisée par un ou plusieurs produits.');
+    } finally {
+      setDeletingId(null);
+    }
   };
 
   return (
@@ -128,11 +128,12 @@ export function CategoryListScreen() {
           renderItem={({item, index}) => {
             const palette = categoryColors[index % categoryColors.length];
             return (
-              <SwipeableRow
+      <SwipeableRow
                 isFirst={index === 0}
                 isLast={index === visibleCategories.length - 1}
                 onEdit={() => navigation.navigate('CategoryForm', {categoryId: item.id})}
                 onDelete={() => confirmDelete(item)}
+                confirmBeforeDelete={false}
                 deleteTitle="Supprimer la catégorie"
                 deleteMessage={`Voulez-vous supprimer la catégorie "${item.name}" ?`}>
                 <GmailListItem
@@ -164,6 +165,7 @@ export function CategoryListScreen() {
           }}
         />
       )}
+      <ConfirmDeleteDialog visible={!!categoryToDelete} title="Supprimer cette catégorie ?" description={categoryToDelete ? `La catégorie « ${categoryToDelete.name} » sera supprimée.` : ''} loading={deletingId !== null} error={deleteError} onCancel={() => { if (!deletingId) setCategoryToDelete(null); }} onConfirm={deleteCategory} />
     </View>
   );
 }

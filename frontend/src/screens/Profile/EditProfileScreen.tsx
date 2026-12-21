@@ -13,9 +13,9 @@ import {
   useTheme,
   Button,
   TextInput,
-  Snackbar,
   HelperText,
 } from 'react-native-paper';
+import Toast from 'react-native-toast-message';
 import {useNavigation} from '@react-navigation/native';
 import {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {ProfileStackParamList} from '@app-types/navigation';
@@ -56,8 +56,6 @@ export function EditProfileScreen() {
 
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
-  const [snackbarVisible, setSnackbarVisible] = useState(false);
-  const [snackbarMessage, setSnackbarMessage] = useState('');
 
   const initials = `${user?.first_name?.[0] ?? ''}${user?.last_name?.[0] ?? ''}`.toUpperCase() || 'U';
 
@@ -102,8 +100,7 @@ export function EditProfileScreen() {
         type: 'EMAIL',
       });
       setEmailCodeSent(true);
-      setSnackbarMessage(`Code de sécurité envoyé à ${email.trim()}`);
-      setSnackbarVisible(true);
+      Toast.show({type: 'success', text1: `Code de sécurité envoyé à ${email.trim()}`});
     } catch (e) {
       setErrorMsg(extractErrorMessage(e, "Échec de l'envoi du code par email. Vérifiez l'adresse."));
     } finally {
@@ -126,8 +123,7 @@ export function EditProfileScreen() {
       });
       setEmailVerified(true);
       setEmailCodeSent(false);
-      setSnackbarMessage('Adresse e-mail validée avec succès.');
-      setSnackbarVisible(true);
+      Toast.show({type: 'success', text1: 'Adresse e-mail validée avec succès.'});
     } catch (e) {
       setErrorMsg(extractErrorMessage(e, 'Code de vérification invalide ou expiré.'));
     } finally {
@@ -150,8 +146,7 @@ export function EditProfileScreen() {
       });
       setPhoneCodeSent(true);
       const hint = res.data?.dev_code ? ` (Code test: ${res.data.dev_code})` : '';
-      setSnackbarMessage(`Code envoyé à ${phone.trim()}${hint}`);
-      setSnackbarVisible(true);
+      Toast.show({type: 'success', text1: `Code envoyé à ${phone.trim()}${hint}`});
     } catch (e) {
       setErrorMsg(extractErrorMessage(e, "Échec de l'envoi du code SMS."));
     } finally {
@@ -174,8 +169,7 @@ export function EditProfileScreen() {
       });
       setPhoneVerified(true);
       setPhoneCodeSent(false);
-      setSnackbarMessage('Numéro de téléphone validé.');
-      setSnackbarVisible(true);
+      Toast.show({type: 'success', text1: 'Numéro de téléphone validé.'});
     } catch (e) {
       setErrorMsg(extractErrorMessage(e, 'Code SMS invalide ou expiré.'));
     } finally {
@@ -208,8 +202,7 @@ export function EditProfileScreen() {
       });
 
       await refreshProfile();
-      setSnackbarMessage('Votre profil a été mis à jour avec succès.');
-      setSnackbarVisible(true);
+      Toast.show({type: 'success', text1: 'Votre profil a été mis à jour avec succès.'});
 
       setTimeout(() => {
         navigation.goBack();
@@ -495,13 +488,6 @@ export function EditProfileScreen() {
         </Button>
       </ScrollView>
 
-      <Snackbar
-        visible={snackbarVisible}
-        onDismiss={() => setSnackbarVisible(false)}
-        duration={3000}
-        theme={{colors: {inverseOnSurface: '#FFFFFF'}}}>
-        {snackbarMessage}
-      </Snackbar>
     </KeyboardAvoidingView>
   );
 }

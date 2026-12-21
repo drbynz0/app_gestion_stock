@@ -52,7 +52,15 @@ apiClient.interceptors.response.use(
       useNetworkStore.getState().setOffline(false);
     }
     if (error.response?.status === 401) {
-      await useAuthStore.getState().logout();
+      if (useAuthStore.getState().isAuthenticated) {
+        Toast.show({
+          type: 'error',
+          text1: 'Session expirée',
+          text2: 'Veuillez vous reconnecter pour continuer.',
+          visibilityTime: 4500,
+        });
+        await useAuthStore.getState().logout();
+      }
     }
     if (error.response?.status === 403) {
       Toast.show({

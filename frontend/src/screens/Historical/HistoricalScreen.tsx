@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState, useRef } from 'react';
-import { Alert, View, StyleSheet, FlatList, RefreshControl, Pressable, Animated, PanResponder } from 'react-native';
+import {notifySuccess} from '@utils/notifications';
+import { View, StyleSheet, FlatList, RefreshControl, Pressable, Animated, PanResponder } from 'react-native';
 import { Text, Surface, useTheme, Icon } from 'react-native-paper';
 import { RouteProp, useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import { DrawerNavigationProp } from '@react-navigation/drawer';
@@ -239,35 +240,12 @@ export function HistoricalScreen() {
       await historicalService.remove(entryToDelete.id);
       setEntries(current => current.filter(item => item.id !== entryToDelete.id));
       setEntryToDelete(null);
+      notifySuccess('Événement supprimé de l’historique.');
     } catch {
       setDeleteError("L'événement n'a pas pu être archivé. Actualisez puis réessayez.");
     } finally {
       setDeletingId(null);
     }
-  };
-
-  /* Legacy native alert kept below only for source-history compatibility. */
-  const legacyConfirmDelete = (entry: Historical) => {
-    Alert.alert(
-      'Supprimer cet événement ?',
-      'Cette entrée sera retirée de l’historique de traçabilité. Cette action est irréversible.',
-      [
-        { text: 'Annuler', style: 'cancel' },
-        {
-          text: 'Supprimer', style: 'destructive', onPress: async () => {
-            setDeletingId(entry.id);
-            try {
-              await historicalService.remove(entry.id);
-              setEntries(current => current.filter(item => item.id !== entry.id));
-            } catch {
-              Alert.alert('Suppression impossible', "L'événement n'a pas pu être supprimé. Actualisez l'historique puis réessayez.");
-            } finally {
-              setDeletingId(null);
-            }
-          }
-        },
-      ],
-    );
   };
 
   const handleTabPress = (tab: TabKey) => {

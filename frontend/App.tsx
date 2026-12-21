@@ -1,9 +1,9 @@
-import React, {useEffect} from 'react';
-import {Platform, StatusBar} from 'react-native';
+import React, {useEffect, useState} from 'react';
+import {Easing, Platform, Pressable, StatusBar, StyleSheet} from 'react-native';
 import {SafeAreaProvider} from 'react-native-safe-area-context';
 import {GestureHandlerRootView} from 'react-native-gesture-handler';
 import {PaperProvider} from 'react-native-paper';
-import Toast, {BaseToast, ErrorToast, ToastConfig} from 'react-native-toast-message';
+import Toast, {ToastConfig} from 'react-native-toast-message';
 import {RootNavigator} from '@navigation/RootNavigator';
 import {ErrorBoundary} from '@components/ErrorBoundary';
 import {SvgIcon} from '@components/SvgIcon';
@@ -11,11 +11,12 @@ import {useBrandingStore} from '@store/brandingStore';
 import {useAppearanceStore} from '@store/appearanceStore';
 import {buildAppTheme} from '@theme/theme';
 import {appConfig} from '@config/appConfig';
+import {NotificationToast} from '@components/NotificationToast';
 
 const toastConfig: ToastConfig = {
-  success: props => <BaseToast {...props} style={{backgroundColor: '#16845B', borderLeftColor: '#0E6242'}} contentContainerStyle={{paddingHorizontal: 14}} text1Style={{color: '#FFFFFF', fontWeight: '700'}} text2Style={{color: '#FFFFFF'}} />,
-  error: props => <ErrorToast {...props} style={{backgroundColor: '#C84040', borderLeftColor: '#A92C2C'}} contentContainerStyle={{paddingHorizontal: 14}} text1Style={{color: '#FFFFFF', fontWeight: '700'}} text2Style={{color: '#FFFFFF'}} />,
-  info: props => <BaseToast {...props} style={{backgroundColor: '#27364A', borderLeftColor: '#1C2939'}} contentContainerStyle={{paddingHorizontal: 14}} text1Style={{color: '#FFFFFF', fontWeight: '700'}} text2Style={{color: '#FFFFFF'}} />,
+  success: props => <NotificationToast variant="success" title={props.text1} description={props.text2} isVisible={props.isVisible} />,
+  error: props => <NotificationToast variant="error" title={props.text1} description={props.text2} isVisible={props.isVisible} />,
+  info: props => <NotificationToast variant="info" title={props.text1} description={props.text2} isVisible={props.isVisible} />,
 };
 
 function PaperSvgIcon({
@@ -43,6 +44,7 @@ function PaperSvgIcon({
 }
 
 export default function App() {
+  const [toastVisible, setToastVisible] = useState(false);
   const branding = useBrandingStore(s => s.branding);
   const darkMode = useAppearanceStore(s => s.darkMode);
   const theme = buildAppTheme(branding, darkMode);
@@ -71,10 +73,36 @@ export default function App() {
               backgroundColor={theme.colors.background}
             />
             <RootNavigator />
-            <Toast config={toastConfig} position="bottom" bottomOffset={104} />
+            {toastVisible ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Fermer la notification"
+                onPress={() => Toast.hide()}
+                style={styles.toastOutsideDismiss}
+              />
+            ) : null}
+            <Toast
+              config={toastConfig}
+              position="bottom"
+              bottomOffset={0}
+              autoHide={false}
+              swipeable={false}
+              onShow={() => setToastVisible(true)}
+              onHide={() => setToastVisible(false)}
+              animationConfig={{
+                enter: {type: 'timing', duration: 300, easing: Easing.out(Easing.cubic)},
+                exit: {type: 'timing', duration: 260, easing: Easing.in(Easing.cubic)},
+              }}
+            />
           </PaperProvider>
         </SafeAreaProvider>
       </ErrorBoundary>
     </GestureHandlerRootView>
   );
 }
+
+const styles = StyleSheet.create({
+  toastOutsideDismiss: {
+    ...StyleSheet.absoluteFillObject,
+  },
+});

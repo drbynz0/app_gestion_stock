@@ -27,6 +27,7 @@ import {customerService} from '@api/services/customerService';
 import {productService} from '@api/services/productService';
 import {Customer, Product, OrderItem} from '@app-types/models';
 import {extractErrorMessage} from '@api/client';
+import {notifySuccess} from '@utils/notifications';
 import {generateOrderNumber} from '@utils/orderNumber';
 import {spacing, radii, shadows} from '@theme/theme';
 import {formatMoney} from '@utils/currency';
@@ -171,6 +172,7 @@ export function InternalOrderFormScreen() {
         };
         await internalOrderService.create(payload);
       }
+      notifySuccess(isEdit ? 'Commande client modifiée avec succès !' : 'Commande client créée avec succès !');
       navigation.goBack();
     } catch (err) {
       setError(extractErrorMessage(err));

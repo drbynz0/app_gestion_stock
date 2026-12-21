@@ -406,10 +406,9 @@ class StorefrontManageProductVisibilityView(APIView):
         product = get_object_or_404(
             Product.objects.select_for_update(), pk=product_id, company=request.user.company,
         )
-        update_fields = []
         if visible and not product.available:
-            product.available = True
-            update_fields.append('available')
+            raise ValidationError({'visible': 'Réactivez d’abord ce produit dans le catalogue avant de le publier.'})
+        update_fields = []
         if product.storefront_visible != visible:
             product.storefront_visible = visible
             update_fields.append('storefront_visible')

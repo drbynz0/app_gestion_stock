@@ -24,6 +24,7 @@ import {internalOrderService} from '@api/services/internalOrderService';
 import {customerService} from '@api/services/customerService';
 import {InternalOrder, DeliveryItem} from '@app-types/models';
 import {extractErrorMessage} from '@api/client';
+import {notifySuccess} from '@utils/notifications';
 import {generateReference} from '@utils/orderNumber';
 import {useAuthStore} from '@store/authStore';
 import {spacing, radii, shadows} from '@theme/theme';
@@ -136,6 +137,7 @@ export function DeliveryNoteFormScreen() {
         order_num: orderNum.trim(),
         items: isLinkedToOrder ? linkedItems : [],
       });
+      notifySuccess('Bon de livraison créé avec succès !');
       navigation.goBack();
     } catch (err) {
       setError(extractErrorMessage(err));

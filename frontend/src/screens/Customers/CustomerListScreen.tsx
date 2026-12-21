@@ -1,5 +1,6 @@
 import React, {useCallback, useEffect, useState} from 'react';
-import { Alert, View, StyleSheet, FlatList, Pressable, RefreshControl, Linking } from 'react-native';
+import {notifySuccess} from '@utils/notifications';
+import { View, StyleSheet, FlatList, Pressable, RefreshControl, Linking } from 'react-native';
 import {Text, Icon, useTheme, Surface} from 'react-native-paper';
 import {RouteProp, useFocusEffect, useNavigation, useRoute} from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -69,33 +70,12 @@ export function CustomerListScreen() {
       await customerService.remove(customerToDelete.id);
       setCustomers(current => current.filter(item => item.id !== customerToDelete.id));
       setCustomerToDelete(null);
+      notifySuccess('Client supprimé avec succès !');
     } catch {
       setDeleteError("Ce client est peut-Ãªtre liÃ© Ã  une commande. Retirez dâ€™abord les rÃ©fÃ©rences associÃ©es.");
     } finally { setDeletingId(null); }
   };
 
-  const legacyConfirmDelete = (customer: Customer) => {
-    Alert.alert(
-      'Supprimer ce client ?',
-      `Le compte Â« ${customer.name} Â» sera supprimÃ©. VÃ©rifiez qu'il n'est plus utilisÃ© dans une commande.`,
-      [
-        { text: 'Annuler', style: 'cancel' },
-        {
-          text: 'Supprimer', style: 'destructive', onPress: async () => {
-            setDeletingId(customer.id);
-            try {
-              await customerService.remove(customer.id);
-              setCustomers(current => current.filter(item => item.id !== customer.id));
-            } catch {
-              Alert.alert('Suppression impossible', "Ce client est peut-Ãªtre encore liÃ© Ã  une commande. Retirez d'abord les rÃ©fÃ©rences associÃ©es.");
-            } finally {
-              setDeletingId(null);
-            }
-          }
-        },
-      ],
-    );
-  };
 
   const filtered = customers.filter(c => {
     if (route.params?.focusId && c.id !== route.params.focusId) return false;
@@ -197,6 +177,7 @@ export function CustomerListScreen() {
                 isLast={index === filtered.length - 1}
                 onEdit={() => navigation.navigate('CustomerForm', { customerId: item.id })}
                 onDelete={() => confirmDelete(item)}
+                confirmBeforeDelete={false}
                 deleteTitle="Supprimer ce client ?"
                 deleteMessage={`Voulez-vous supprimer le client "${item.name}" ?`}>
                 <GmailListItem

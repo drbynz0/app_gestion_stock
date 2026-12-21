@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, StyleSheet, ScrollView, KeyboardAvoidingView, Platform, Image, Pressable, Modal } from 'react-native';
+import { View, StyleSheet, ScrollView, KeyboardAvoidingView, Platform, Pressable, Modal } from 'react-native';
 import { Text, HelperText, Icon, IconButton, useTheme, TextInput } from 'react-native-paper';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -12,6 +12,7 @@ import { AuthStackParamList } from '@app-types/navigation';
 import { useAuthStore } from '@store/authStore';
 import { useBrandingStore } from '@store/brandingStore';
 import { FormTextInput } from '@components/FormTextInput';
+import { AppLogo } from '@components/AppLogo';
 import { spacing, radii, shadows } from '@theme/theme';
 import Svg, { Defs, LinearGradient, Stop, Circle } from 'react-native-svg';
 
@@ -84,13 +85,7 @@ export function LoginScreen() {
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
         {/* Logo & Brand Identity */}
         <View style={styles.brandSection}>
-          <View>
-            {branding.logoUri ? (
-              <Image source={{ uri: branding.logoUri }} style={styles.logo} resizeMode="contain" />
-            ) : (
-              <Icon source="cube-outline" size={36} color="#6fc6e0" />
-            )}
-          </View>
+          <AppLogo size={100} />
 
           <Text variant="headlineMedium" style={[styles.appName, { color: theme.colors.onSurface }]}>
             {branding.appName}
@@ -313,7 +308,6 @@ const styles = StyleSheet.create({
     ...shadows.glowGreen,
     opacity: 0.4,
   },
-  logo: { width: 42, height: 42 },
   appName: {
     fontWeight: '900',
     letterSpacing: -0.5,

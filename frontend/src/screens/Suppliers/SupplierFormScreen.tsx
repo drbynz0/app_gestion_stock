@@ -14,6 +14,7 @@ import {SuppliersStackParamList} from '@app-types/navigation';
 import {LoadingScreen} from '@components/LoadingScreen';
 import {supplierService} from '@api/services/supplierService';
 import {extractErrorMessage} from '@api/client';
+import {notifySuccess} from '@utils/notifications';
 import {FormTextInput} from '@components/FormTextInput';
 import {FormPhoneInput} from '@components/FormPhoneInput';
 import {useForm} from 'react-hook-form';
@@ -90,6 +91,7 @@ export function SupplierFormScreen() {
       } else {
         await supplierService.create(payload);
       }
+      notifySuccess(isEdit ? 'Fournisseur modifié avec succès !' : 'Fournisseur créé avec succès !');
       navigation.goBack();
     } catch (err) {
       setError(extractErrorMessage(err));

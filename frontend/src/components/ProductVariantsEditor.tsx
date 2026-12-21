@@ -1,8 +1,9 @@
-import React, {useState} from 'react';
-import {View, StyleSheet, Pressable, ScrollView} from 'react-native';
+import React, {useEffect, useRef, useState} from 'react';
+import {Animated, Easing, View, StyleSheet, Pressable, ScrollView} from 'react-native';
 import {Text, TextInput, Icon, Chip, Button, useTheme} from 'react-native-paper';
 import {ProductVariantOption, ProductVariantValue} from '@app-types/models';
 import {spacing, radii} from '@theme/theme';
+import {DynamicColorPicker} from '@components/DynamicColorPicker';
 
 export const STANDARD_VARIANT_PRESETS: Array<{
   name: string;
@@ -19,40 +20,13 @@ export const STANDARD_VARIANT_PRESETS: Array<{
   {name: 'Capacité', icon: 'cup-water', suggestions: ['250 ml', '500 ml', '1 L', '2 L', '5 L']},
 ];
 
-export const DYNAMIC_COLOR_PALETTE: Array<{label: string; hex: string}> = [
-  {label: 'Noir', hex: '#111827'},
-  {label: 'Blanc', hex: '#F9FAFB'},
-  {label: 'Gris Anthracite', hex: '#374151'},
-  {label: 'Gris Clair', hex: '#9CA3AF'},
-  {label: 'Argent', hex: '#CBD5E1'},
-  {label: 'Rouge', hex: '#EF4444'},
-  {label: 'Bordeaux', hex: '#7F1D1D'},
-  {label: 'Corail', hex: '#FB7185'},
-  {label: 'Rose', hex: '#EC4899'},
-  {label: 'Fuchsia', hex: '#D946EF'},
-  {label: 'Orange', hex: '#F97316'},
-  {label: 'Ambre', hex: '#F59E0B'},
-  {label: 'Jaune', hex: '#EAB308'},
-  {label: 'Or', hex: '#D4AF37'},
-  {label: 'Vert', hex: '#22C55E'},
-  {label: 'Vert Émeraude', hex: '#10B981'},
-  {label: 'Vert Menthe', hex: '#00E599'},
-  {label: 'Vert Olive', hex: '#65A30D'},
-  {label: 'Kaki', hex: '#78716C'},
-  {label: 'Turquoise', hex: '#14B8A6'},
-  {label: 'Cyan', hex: '#06B6D4'},
-  {label: 'Bleu Ciel', hex: '#38BDF8'},
-  {label: 'Bleu', hex: '#3B82F6'},
-  {label: 'Bleu Roi', hex: '#2563EB'},
-  {label: 'Bleu Marine', hex: '#1E3A8A'},
-  {label: 'Indigo', hex: '#6366F1'},
-  {label: 'Violet', hex: '#8B5CF6'},
-  {label: 'Lavande', hex: '#C4B5FD'},
-  {label: 'Marron', hex: '#78350F'},
-  {label: 'Camel', hex: '#B45309'},
-  {label: 'Beige', hex: '#D6D3D1'},
-  {label: 'Crème', hex: '#FEF3C7'},
-];
+function colorForeground(hex: string) {
+  const raw = hex.replace('#', '');
+  if (!/^[\da-f]{6}$/i.test(raw)) return '#FFFFFF';
+  const values = [0, 2, 4].map(index => parseInt(raw.slice(index, index + 2), 16));
+  const luminance = (values[0] * 299 + values[1] * 587 + values[2] * 114) / 1000;
+  return luminance > 155 ? '#111827' : '#FFFFFF';
+}
 
 interface Props {
   value: ProductVariantOption[];
@@ -64,9 +38,21 @@ export function ProductVariantsEditor({value, onChange}: Props) {
   const [selectedPreset, setSelectedPreset] = useState<string>('Couleur');
   const [customVariantName, setCustomVariantName] = useState('');
   const [valueInput, setValueInput] = useState('');
-  const [colorSearch, setColorSearch] = useState('');
   const [customColorHex, setCustomColorHex] = useState('#3B82F6');
   const [customColorName, setCustomColorName] = useState('');
+  const [colorPickerExpanded, setColorPickerExpanded] = useState(false);
+  const colorPickerProgress = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    const animation = Animated.timing(colorPickerProgress, {
+      toValue: colorPickerExpanded ? 1 : 0,
+      duration: 240,
+      easing: colorPickerExpanded ? Easing.out(Easing.cubic) : Easing.inOut(Easing.cubic),
+      useNativeDriver: false,
+    });
+    animation.start();
+    return () => animation.stop();
+  }, [colorPickerExpanded, colorPickerProgress]);
 
   const activeVariantName =
     selectedPreset === '__custom__' ? customVariantName.trim() : selectedPreset;
@@ -116,12 +102,6 @@ export function ProductVariantsEditor({value, onChange}: Props) {
   const removeVariant = (variantName: string) => {
     onChange(value.filter(v => v.name !== variantName));
   };
-
-  const filteredColors = colorSearch.trim()
-    ? DYNAMIC_COLOR_PALETTE.filter(c =>
-        c.label.toLowerCase().includes(colorSearch.toLowerCase().trim()),
-      )
-    : DYNAMIC_COLOR_PALETTE;
 
   const activeGroup = value.find(
     v => v.name.toLowerCase() === activeVariantName.toLowerCase(),
@@ -213,110 +193,45 @@ export function ProductVariantsEditor({value, onChange}: Props) {
 
           {isColorMode ? (
             <View>
-              <TextInput
-                mode="outlined"
-                dense
-                label="Rechercher une couleur (ex: Bleu, Vert, Or...)"
-                value={colorSearch}
-                onChangeText={setColorSearch}
-                left={<TextInput.Icon icon="magnify" />}
-                style={{marginBottom: spacing.sm}}
-              />
-              <View style={styles.colorGrid}>
-                {filteredColors.map(color => {
-                  const selected = activeGroup?.values.some(
-                    v => v.label.toLowerCase() === color.label.toLowerCase(),
-                  );
-                  return (
-                    <Pressable
-                      key={color.label}
-                      onPress={() => {
-                        if (selected) {
-                          removeValueFromVariant('Couleur', color.label);
-                        } else {
-                          addValueToVariant('Couleur', {
-                            label: color.label,
-                            hex: color.hex,
-                          });
-                        }
-                      }}
-                      style={[
-                        styles.colorPill,
-                        {
-                          borderColor: selected ? '#00E599' : theme.colors.outline,
-                          backgroundColor: selected
-                            ? 'rgba(0, 229, 153, 0.12)'
-                            : theme.colors.surfaceVariant,
-                        },
-                      ]}>
-                      <View
-                        style={[
-                          styles.colorDot,
-                          {
-                            backgroundColor: color.hex,
-                            borderColor: 'rgba(255,255,255,0.3)',
-                          },
-                        ]}
-                      />
-                      <Text
-                        style={{
-                          fontSize: 11,
-                          fontWeight: selected ? '800' : '600',
-                          color: theme.colors.onSurface,
-                        }}>
-                        {color.label}
-                      </Text>
-                      {selected ? (
-                        <Icon source="check" size={13} color="#00E599" />
-                      ) : null}
-                    </Pressable>
-                  );
-                })}
-              </View>
-
-              {/* Couleur personnalisée dynamique (nom + code hex) */}
-              <Text
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{expanded: colorPickerExpanded}}
+                accessibilityLabel={colorPickerExpanded ? 'Masquer le sélecteur de couleur' : 'Afficher le sélecteur de couleur'}
+                onPress={() => setColorPickerExpanded(current => !current)}
+                style={[styles.colorPickerHeader, {backgroundColor: theme.colors.surfaceVariant, borderColor: theme.colors.outline}]}>
+                <View style={[styles.previewSwatch, {backgroundColor: customColorHex, borderColor: colorForeground(customColorHex)}]} />
+                <View style={{flex: 1}}>
+                  <Text style={{color: theme.colors.onSurface, fontWeight: '700'}}>{colorPickerExpanded ? 'Masquer le sélecteur' : 'Choisir une couleur'}</Text>
+                  <Text style={{color: theme.colors.onSurfaceVariant, fontSize: 11, marginTop: 2}}>{customColorHex.toUpperCase()}</Text>
+                </View>
+                <Icon source={colorPickerExpanded ? 'chevron-up' : 'chevron-down'} size={22} color={theme.colors.onSurfaceVariant} />
+              </Pressable>
+              <Animated.View
+                pointerEvents={colorPickerExpanded ? 'auto' : 'none'}
                 style={[
-                  styles.sectionLabel,
-                  {color: theme.colors.onSurfaceVariant, marginTop: spacing.sm},
+                  styles.colorPickerReveal,
+                  {
+                    maxHeight: colorPickerProgress.interpolate({inputRange: [0, 1], outputRange: [0, 210]}),
+                    opacity: colorPickerProgress,
+                  },
                 ]}>
-                Ou créer une couleur personnalisée :
-              </Text>
+                <DynamicColorPicker value={customColorHex} onChange={setCustomColorHex} />
+              </Animated.View>
               <View style={styles.customColorRow}>
-                <View
-                  style={[
-                    styles.previewSwatch,
-                    {
-                      backgroundColor: /^#[0-9A-Fa-f]{3,6}$/.test(customColorHex)
-                        ? customColorHex
-                        : '#3B82F6',
-                    },
-                  ]}
-                />
                 <TextInput
                   mode="outlined"
                   dense
                   label="Nom (ex: Titane)"
                   value={customColorName}
                   onChangeText={setCustomColorName}
-                  style={{flex: 1.4}}
-                />
-                <TextInput
-                  mode="outlined"
-                  dense
-                  label="Hex"
-                  value={customColorHex}
-                  onChangeText={setCustomColorHex}
-                  style={{flex: 1}}
+                  style={{flex: 1.3}}
                 />
                 <Button
                   mode="contained-tonal"
                   compact
                   onPress={() => {
-                    if (!customColorName.trim()) return;
-                    const hex = /^#[0-9A-Fa-f]{3,6}$/.test(customColorHex.trim())
-                      ? customColorHex.trim()
-                      : '#6fc6e0';
+                    if (!customColorName.trim() || !/^#[0-9A-Fa-f]{6}$/.test(customColorHex.trim())) return;
+                    const hex = customColorHex.trim().toUpperCase();
                     addValueToVariant('Couleur', {
                       label: customColorName.trim(),
                       hex,
@@ -450,26 +365,17 @@ const styles = StyleSheet.create({
   presetRow: {gap: 6, paddingBottom: spacing.sm},
   presetChip: {borderRadius: radii.pill},
   valueBox: {marginTop: spacing.xs},
-  colorGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-  },
-  colorPill: {
+  colorPickerHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 9,
-    paddingVertical: 5,
-    borderRadius: radii.pill,
+    gap: spacing.sm,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.sm,
+    marginBottom: spacing.sm,
+    borderRadius: radii.md,
     borderWidth: 1,
   },
-  colorDot: {
-    width: 14,
-    height: 14,
-    borderRadius: 7,
-    borderWidth: 1,
-  },
+  colorPickerReveal: {overflow: 'hidden', marginBottom: spacing.sm},
   customColorRow: {
     flexDirection: 'row',
     alignItems: 'center',

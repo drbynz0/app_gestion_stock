@@ -14,6 +14,7 @@ import {CustomersStackParamList} from '@app-types/navigation';
 import {LoadingScreen} from '@components/LoadingScreen';
 import {customerService} from '@api/services/customerService';
 import {extractErrorMessage} from '@api/client';
+import {notifySuccess} from '@utils/notifications';
 import {FormTextInput} from '@components/FormTextInput';
 import {FormPhoneInput} from '@components/FormPhoneInput';
 import {useForm} from 'react-hook-form';
@@ -93,6 +94,7 @@ export function CustomerFormScreen() {
       } else {
         await customerService.create(payload);
       }
+      notifySuccess(isEdit ? 'Client modifié avec succès !' : 'Client créé avec succès !');
       navigation.goBack();
     } catch (err) {
       setError(extractErrorMessage(err));

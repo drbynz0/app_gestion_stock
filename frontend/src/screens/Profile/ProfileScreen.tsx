@@ -1,11 +1,10 @@
-import React, {useState} from 'react';
+import React from 'react';
 import {View, StyleSheet, ScrollView, Pressable, Image} from 'react-native';
 import {
   Text,
   Icon,
   useTheme,
   Button,
-  Snackbar,
 } from 'react-native-paper';
 import {useNavigation} from '@react-navigation/native';
 import {NativeStackNavigationProp} from '@react-navigation/native-stack';
@@ -30,8 +29,6 @@ export function ProfileScreen() {
   const logout = useAuthStore(s => s.logout);
   const branding = useBrandingStore(s => s.branding);
 
-  const [snackbarVisible, setSnackbarVisible] = useState(false);
-  const [snackbarMessage, setSnackbarMessage] = useState('');
 
   const initials = `${user?.first_name?.[0] ?? ''}${user?.last_name?.[0] ?? ''}`.toUpperCase() || 'U';
   const isPrimaryAdmin = !!user?.is_primary_admin;
@@ -222,13 +219,6 @@ export function ProfileScreen() {
       </ScrollView>
 
       <FloatingBottomNav activeTab="More" visible={chromeVisible} />
-      <Snackbar
-        visible={snackbarVisible}
-        onDismiss={() => setSnackbarVisible(false)}
-        duration={3000}
-        theme={{colors: {inverseOnSurface: '#FFFFFF'}}}>
-        {snackbarMessage}
-      </Snackbar>
     </View>
   );
 }

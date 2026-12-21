@@ -1,6 +1,7 @@
 import React, {useCallback, useState} from 'react';
+import {notifyError, notifySuccess} from '@utils/notifications';
+import {ConfirmDeleteDialog} from '@components/ConfirmDeleteDialog';
 import {
-  Alert,
   View,
   StyleSheet,
   FlatList,
@@ -90,6 +91,7 @@ export function SellersScreen() {
   const [sellers, setSellers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<User | null>(null);
+  const [sellerToDelete, setSellerToDelete] = useState<User | null>(null);
   const [editDialog, setEditDialog] = useState(false);
   const [editFirstName, setEditFirstName] = useState('');
   const [editLastName, setEditLastName] = useState('');
@@ -133,6 +135,7 @@ export function SellersScreen() {
     setSelected({...selected, privileges: {...selected.privileges, [key]: newValue}});
     try {
       await sellerService.updatePrivileges(selected.id, {[key]: newValue});
+      notifySuccess('Permission mise à jour.');
     } catch {
       load();
     }
@@ -157,6 +160,7 @@ export function SellersScreen() {
       setCreateDialog(false);
       setUsername(''); setEmail(''); setPassword(''); setFirstName(''); setLastName('');
       setUserType('SELLER');
+      notifySuccess('Collaborateur créé avec succès !');
       load();
     } catch (err) {
       setError(extractErrorMessage(err));
@@ -186,6 +190,7 @@ export function SellersScreen() {
       });
       setEditDialog(false);
       setSelected(null);
+      notifySuccess('Collaborateur modifié avec succès !');
       await load();
     } catch (err) {
       setError(extractErrorMessage(err, 'Impossible de modifier ce membre.'));
@@ -196,28 +201,27 @@ export function SellersScreen() {
 
   const confirmDelete = (seller: User) => {
     if (seller.is_primary_admin) {
-      Alert.alert(
-        'Action impossible',
-        "L'administrateur principal créateur de l'entreprise ne peut pas être supprimé.",
-      );
+      notifyError('Action impossible', 'L’administrateur principal créateur de l’entreprise ne peut pas être supprimé.');
       return;
     }
-    Alert.alert(
-      'Supprimer ce membre ?',
-      `Le compte « ${getSellerName(seller)} » sera supprimé. Cette action est irréversible.`,
-      [
-        {text: 'Annuler', style: 'cancel'},
-        {text: 'Supprimer', style: 'destructive', onPress: async () => {
-          try {
-            await sellerService.remove(seller.id);
-            setSelected(null);
-            await load();
-          } catch (err) {
-            setError(extractErrorMessage(err, 'Impossible de supprimer ce membre.'));
-          }
-        }},
-      ],
-    );
+    setSellerToDelete(seller);
+  };
+
+  const deleteSeller = async () => {
+    if (!sellerToDelete) return;
+    setSubmitting(true);
+    setError(null);
+    try {
+      await sellerService.remove(sellerToDelete.id);
+      setSelected(null);
+      setSellerToDelete(null);
+      notifySuccess('Collaborateur supprimé avec succès !');
+      await load();
+    } catch (err) {
+      setError(extractErrorMessage(err, 'Impossible de supprimer ce membre.'));
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const filtered = sellers;
@@ -541,6 +545,7 @@ export function SellersScreen() {
       </Portal>
 
       <FloatingBottomNav activeTab="Dashboard" onTabPress={handleTabPress} visible={chromeVisible} />
+      <ConfirmDeleteDialog visible={!!sellerToDelete} title="Supprimer ce membre ?" description={sellerToDelete ? `Le compte « ${getSellerName(sellerToDelete)} » sera supprimé. Cette action est irréversible.` : ''} loading={submitting} error={error} onCancel={() => { if (!submitting) setSellerToDelete(null); }} onConfirm={deleteSeller} />
     </View>
   );
 }

@@ -25,6 +25,7 @@ import {formatMoney} from '@utils/currency';
 import {haptics} from '@utils/haptics';
 import {useWatched} from '@hooks/useWatched';
 import {useScrollVisibility} from '@hooks/useScrollVisibility';
+import {notifySuccess} from '@utils/notifications';
 import {FilterMenuButton} from '@components/FilterMenuButton';
 
 type Nav = CompositeNavigationProp<
@@ -201,6 +202,7 @@ export function ProductListScreen() {
                 onDelete={async () => {
                   try {
                     await productService.remove(item.id);
+                    notifySuccess('Produit supprimé avec succès !');
                     load();
                   } catch {}
                 }}

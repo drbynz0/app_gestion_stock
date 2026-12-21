@@ -13,6 +13,7 @@ import {ProductsStackParamList} from '@app-types/navigation';
 import {LoadingScreen} from '@components/LoadingScreen';
 import {categoryService} from '@api/services/productService';
 import {extractErrorMessage} from '@api/client';
+import {notifySuccess} from '@utils/notifications';
 import {FormTextInput} from '@components/FormTextInput';
 import {useForm} from 'react-hook-form';
 import {zodResolver} from '@hookform/resolvers/zod';
@@ -71,6 +72,7 @@ export function CategoryFormScreen() {
           description: values.description?.trim(),
         });
       }
+      notifySuccess(isEdit ? 'Catégorie modifiée avec succès !' : 'Catégorie créée avec succès !');
       navigation.goBack();
     } catch (err) {
       setError(extractErrorMessage(err));
